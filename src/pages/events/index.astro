@@ -1,0 +1,88 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import EventCard from '../../components/shared/EventCard.astro';
+import { getCollection } from 'astro:content';
+import { CalendarDays, Filter } from 'lucide-react';
+
+const allEvents = await getCollection('events');
+const sortedEvents = allEvents.sort(
+  (a, b) => a.data.date.getTime() - b.data.date.getTime(),
+);
+
+// Собираем типы событий для фильтров
+const eventTypes = [...new Set(allEvents.map((e) => e.data.type))];
+---
+
+<Layout
+  title="События и выезды — Campfish"
+  description="Календарь рыболовных соревнований, фестивалей и совместных выездов. Будь в центре событий!"
+>
+  <div class="pt-32 pb-20 bg-slate-50 min-h-screen">
+    <div class="container-custom">
+      <!-- Header Section -->
+      <div class="mb-12">
+        <h1 class="text-4xl font-bold text-slate-900 mb-4">События и выезды</h1>
+        <p class="text-lg text-slate-600 max-w-2xl">
+          Участвуйте в соревнованиях, посещайте фестивали и планируйте
+          совместные поездки с единомышленниками.
+        </p>
+      </div>
+
+      <!-- Filters -->
+      <div
+        class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/60 mb-10 flex flex-wrap gap-4 items-center"
+      >
+        <div
+          class="flex items-center gap-2 px-4 py-2 bg-orange-50 text-orange-600 rounded-xl text-sm font-bold"
+        >
+          <CalendarDays size={18} />
+          <span>Все события</span>
+        </div>
+
+        {
+          eventTypes.map((type) => (
+            <button class="px-4 py-2 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-xl text-sm font-semibold transition-colors">
+              {type}
+            </button>
+          ))
+        }
+
+        <div class="ml-auto flex items-center gap-2 text-sm text-slate-400">
+          <Filter size={16} />
+          <span>Фильтр по дате:</span>
+          <select
+            class="bg-transparent font-semibold text-slate-900 outline-none cursor-pointer"
+          >
+            <option>Ближайшие</option>
+            <option>Прошедшие</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Events List -->
+      {
+        sortedEvents.length > 0 ? (
+          <div class="grid grid-cols-1 gap-6">
+            {sortedEvents.map((event) => (
+              <EventCard
+                title={event.data.title}
+                description={event.data.description}
+                date={event.data.date}
+                location={event.data.location}
+                image={event.data.image}
+                type={event.data.type}
+                slug={event.id}
+              />
+            ))}
+          </div>
+        ) : (
+          <div class="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
+            <p class="text-slate-500">
+              Событий пока нет. Следите за обновлениями!
+            </p>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</Layout>

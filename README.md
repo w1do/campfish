@@ -6,6 +6,12 @@ npm create astro@latest -- --template basics
 
 > 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
 
+## 📖 Документация проекта
+
+Для разработки проекта используйте основной навык Junie, который содержит все необходимые инструкции:
+
+- [🛠 Инструкции по разработке (Astro Skill)](./.junie/skills/astro/SKILL.md)
+
 ## 🚀 Project Structure
 
 Inside of your Astro project, you'll see the following folders and files:

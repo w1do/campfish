@@ -1,11 +1,207 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import Hero from '../components/home/Hero.astro';
+import RegionSelector from '../components/home/RegionSelector';
+import LocationTypeSlider from '../components/home/LocationTypeSlider.astro';
+import EventStories from '../components/home/EventStories.astro';
+import MarketSection from '../components/home/MarketSection.astro';
+import LocationCard from '../components/shared/LocationCard.astro';
+import ReportCard from '../components/shared/ReportCard.astro';
+import { getCollection } from 'astro:content';
+import { MessageSquare, ChevronRight } from 'lucide-react';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const regions = await getCollection('regions');
+
+const waterCategories = ['Река', 'Озеро', 'Пруд'];
+
+const featuredLocations = await getCollection('locations');
+
+const latestReports = await getCollection('reports');
+
+const reportsToShow = latestReports.slice(0, 4);
 ---
 
 <Layout>
-	<Welcome />
+  <Hero />
+  
+  <EventStories />
+  
+  <MarketSection />
+
+  <RegionSelector regions={regions} client:load />
+
+  <LocationTypeSlider />
+
+  <!-- Featured Locations -->
+  <section class="py-20 bg-slate-50" id="locations-section">
+    <div class="container-custom">
+      <div class="flex justify-between items-end mb-10">
+        <div>
+          <h2 class="text-3xl font-bold text-slate-900 mb-2">
+            Популярные локации
+          </h2>
+          <p class="text-slate-600" id="locations-subtitle">Лучшие места по мнению нашего сообщества</p>
+        </div>
+        <a
+          href="/tyumen/locations"
+          id="all-locations-link"
+          class="hidden md:flex items-center gap-1 text-orange-500 font-semibold hover:text-orange-600 transition-colors"
+        >
+          Все места <ChevronRight size={20} />
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" id="locations-grid">
+        {
+          featuredLocations.map((location) => (
+            <LocationCard
+              title={location.data.title}
+              description={location.data.description}
+              image={location.data.image}
+              category={location.data.category}
+              rating={location.data.rating}
+              slug={location.id.split('/')[1]}
+              id={location.id}
+              region={location.data.region}
+              layout={waterCategories.includes(location.data.category) ? 'fishing' : 'tourism'}
+            />
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function filterByRegion() {
+      const selectedRegion = localStorage.getItem('selectedRegion') || 'tyumen';
+      const locations = document.querySelectorAll('#locations-grid > *');
+      const subtitle = document.getElementById('locations-subtitle');
+      const allLocationsLink = document.getElementById('all-locations-link') as HTMLAnchorElement;
+      
+      let visibleCount = 0;
+      locations.forEach((loc) => {
+        if (loc instanceof HTMLElement) {
+          if (loc.dataset.region === selectedRegion) {
+            loc.style.display = 'block';
+            visibleCount++;
+          } else {
+            loc.style.display = 'none';
+          }
+        }
+      });
+
+      if (allLocationsLink) {
+        allLocationsLink.href = `/${selectedRegion}`;
+      }
+
+      if (subtitle) {
+        const regionNames: Record<string, string> = {
+          'tyumen': 'Тюменской области',
+          'sverdlovsk': 'Свердловской области',
+          'kurgan': 'Курганской области',
+          'moscow': 'Московской области',
+          'samara': 'Самарской области',
+          'tatarstan': 'Республике Татарстан',
+          'novosibirsk': 'Новосибирской области'
+        };
+        const regionName = regionNames[selectedRegion] || 'выбранном регионе';
+        subtitle.textContent = visibleCount > 0 
+          ? `Лучшие места в ${regionName}` 
+          : `В ${regionName} пока нет популярных локаций`;
+      }
+    }
+
+    // Run on load
+    filterByRegion();
+
+    // Также запускаем при загрузке страницы, на случай если мы вернулись с другой страницы
+    document.addEventListener('astro:page-load', filterByRegion);
+
+    // Listen for storage changes (if needed) or custom events
+    window.addEventListener('storage', filterByRegion);
+    
+    // Add custom event listener for smoother client-side updates
+    window.addEventListener('regionChanged', filterByRegion);
+  </script>
+
+
+  <!-- Reports Section -->
+  <section class="py-20 bg-slate-50">
+    <div class="container-custom">
+      <div
+        class="flex flex-col md:flex-row justify-between items-center mb-12 gap-4"
+      >
+        <div class="text-center md:text-left">
+          <div
+            class="flex items-center justify-center md:justify-start gap-2 mb-2"
+          >
+            <MessageSquare className="text-orange-500" size={24} />
+            <h2 class="text-3xl font-bold text-slate-900">Отчеты сообщества</h2>
+          </div>
+          <p class="text-slate-600">
+            Реальный опыт, фотографии и советы от рыболовов
+          </p>
+        </div>
+        <a
+          href="/reports"
+          class="bg-white border border-slate-200 px-6 py-3 rounded-xl font-bold text-slate-900 hover:border-orange-500 hover:text-orange-500 transition-all"
+        >
+          Все отчеты
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {
+          reportsToShow.map((report) => (
+            <ReportCard
+              title={report.data.title}
+              author={report.data.author}
+              date={report.data.date}
+              fish={report.data.fish}
+              image={report.data.image}
+              slug={report.id}
+            />
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="py-20">
+    <div class="container-custom">
+      <div
+        class="bg-slate-900 rounded-[2rem] p-8 md:p-16 relative overflow-hidden"
+      >
+        <div
+          class="absolute top-0 right-0 w-1/2 h-full bg-orange-500/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2"
+        >
+        </div>
+
+        <div class="relative z-10 max-w-2xl">
+          <h2
+            class="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight"
+          >
+            Готовы поделиться своим <span class="text-orange-500">уловом</span>?
+          </h2>
+          <p class="text-lg text-slate-400 mb-10">
+            Ваш опыт поможет другим найти лучшее место, а вы получите признание
+            сообщества и полезные советы.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <button
+              class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-8 rounded-xl transition-all shadow-lg shadow-orange-500/20"
+            >
+              Написать отчет
+            </button>
+            <button
+              class="bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-8 rounded-xl transition-all backdrop-blur-sm"
+            >
+              Зарегистрироваться
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </Layout>

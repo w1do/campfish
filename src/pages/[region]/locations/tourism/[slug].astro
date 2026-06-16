@@ -1,0 +1,211 @@
+---
+import { getCollection, render } from 'astro:content';
+import TouristLayout from '../../../../layouts/TouristLayout.astro';
+import Map from '../../../../components/shared/Map';
+import InviteModal from '../../../../components/shared/InviteModal';
+import { MapPin, Star, ChevronLeft, Info, Navigation, Heart } from 'lucide-react';
+
+export async function getStaticPaths() {
+  const locations = await getCollection('locations');
+  // Фильтруем только туристические локации (те, что в папке tourism/)
+  const tourismLocations = locations.filter(l => l.id.startsWith('tourism/'));
+  
+  return tourismLocations.map((location) => {
+    const slug = location.id.replace('tourism/', '');
+    return {
+      params: { 
+        region: location.data.region,
+        slug: slug
+      },
+      props: { location },
+    };
+  });
+}
+
+const { location } = Astro.props;
+const { Content } = await render(location);
+
+// Логика расчета ближайших локаций
+const allLocations = await getCollection('locations');
+
+function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371; // Радиус Земли в км
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+const nearbyLocations = allLocations
+  .filter((loc) => loc.id !== location.id && loc.data.coordinates && location.data.coordinates)
+  .map((loc) => {
+    const dist = getDistance(
+      location.data.coordinates!.lat,
+      location.data.coordinates!.lng,
+      loc.data.coordinates!.lat,
+      loc.data.coordinates!.lng,
+    );
+    return { ...loc, distance: dist };
+  })
+  .sort((a, b) => a.distance - b.distance)
+  .slice(0, 4);
+
+// Подготовка данных для карты
+const randomPoints = location.data.coordinates
+  ? [
+      { lat: 0.005, lng: 0.008, title: 'Место для отдыха' },
+      { lat: -0.004, lng: 0.012, title: 'Красивый вид' },
+      { lat: 0.01, lng: -0.005, title: 'Тропа' },
+      { lat: -0.008, lng: -0.01, title: 'Родник' },
+    ].map((p, i) => ({
+      id: `random-${i}`,
+      title: p.title,
+      lat: location.data.coordinates!.lat + p.lat,
+      lng: location.data.coordinates!.lng + p.lng,
+    }))
+  : [];
+
+const mapLocations = [
+  ...(location.data.coordinates
+    ? [
+        {
+          id: location.id,
+          title: location.data.title,
+          lat: location.data.coordinates.lat,
+          lng: location.data.coordinates.lng,
+        },
+      ]
+    : []),
+  ...randomPoints,
+];
+---
+
+<TouristLayout
+  title={`${location.data.title} — Campfish`}
+  description={location.data.description}
+>
+  <div class="bg-white min-h-screen">
+    <div class="relative h-[50vh] min-h-[400px]">
+      <img
+        src={location.data.image}
+        alt={location.data.title}
+        class="w-full h-full object-cover"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+
+      <div class="absolute bottom-0 left-0 w-full p-8 md:p-16">
+        <div class="container-custom">
+          <a
+            href={`/${location.data.region}/locations`}
+            class="inline-flex items-center gap-2 text-white/80 hover:text-white mb-6 transition-colors text-sm font-medium"
+          >
+            <ChevronLeft size={16} /> Назад к списку
+          </a>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <span class="bg-green-500 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded">
+              {location.data.category}
+            </span>
+            <div class="flex items-center gap-1 bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded text-xs">
+              <Star size={12} className="fill-orange-500 text-orange-500" />
+              <span class="font-bold">{location.data.rating}</span>
+            </div>
+          </div>
+          <h1 class="text-4xl md:text-6xl font-bold text-white mb-4 leading-tight">
+            {location.data.title}
+          </h1>
+          <div class="flex items-center gap-2 text-white/90">
+            <MapPin size={18} className="text-orange-500" />
+            <span class="text-lg">{location.data.region === 'tyumen' ? 'Тюменская область' : 'Свердловская область'}, Россия</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-custom py-16">
+      {nearbyLocations.length > 0 && (
+        <div class="mb-12">
+          <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 px-4">Похожие места</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {nearbyLocations.map((loc) => {
+              const [lType, lSlug] = loc.id.split('/');
+              return (
+                <a 
+                  href={`/${loc.data.region}/locations/${lType}/${lSlug}`}
+                  class="group bg-white p-4 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
+                >
+                  <div class="flex flex-col gap-3">
+                    <div class="flex justify-between items-start">
+                      <div>
+                        <h3 class="font-bold text-slate-900 group-hover:text-orange-500 transition-colors">
+                          {loc.data.title}
+                        </h3>
+                        <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                          <Navigation size={10} />
+                          от вас {loc.distance < 1 ? `${(loc.distance * 1000).toFixed(0)} м` : `${loc.distance.toFixed(1)} км`}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {location.data.coordinates && (
+        <div class="mb-16">
+          <div class="bg-white p-3 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-100 overflow-hidden mb-6">
+            <Map
+              client:only="react"
+              locations={mapLocations}
+              zoom={18}
+              className="h-[500px] w-full rounded-[2rem]"
+            />
+          </div>
+          <div class="flex flex-col md:flex-row gap-4">
+            <a
+              href={`https://2gis.ru/routeSearch/rsType/car/to/${location.data.coordinates.lat},${location.data.coordinates.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-green-600/20 flex items-center justify-center gap-2"
+            >
+              <Navigation size={20} /> Построить маршрут
+            </a>
+            <InviteModal client:load locationName={location.data.title} />
+          </div>
+        </div>
+      )}
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+        <div class="lg:col-span-8">
+          <div class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-a:text-green-600 mb-16">
+            <Content />
+          </div>
+        </div>
+
+        <div class="lg:col-span-4">
+          <div class="sticky top-32 space-y-8">
+            <div class="bg-slate-50 rounded-2xl p-8 border border-slate-100">
+              <h3 class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <Info size={20} className="text-green-600" /> Описание
+              </h3>
+              <ul class="space-y-4">
+                <li class="flex justify-between items-center py-3 border-b border-slate-200/50">
+                  <span class="text-slate-500 text-sm">Тип отдыха</span>
+                  <span class="text-slate-900 font-semibold text-sm">{location.data.category}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</TouristLayout>

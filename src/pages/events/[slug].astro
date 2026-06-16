@@ -1,0 +1,256 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import EventRegisterButton from '../../components/shared/EventRegisterButton';
+import {
+  ChevronLeft,
+  Calendar,
+  MapPin,
+  Users,
+  Clock,
+  CheckCircle2,
+} from 'lucide-react';
+
+export async function getStaticPaths() {
+  const events = await getCollection('events');
+  return events.map((event) => ({
+    params: { slug: event.id },
+    props: { event },
+  }));
+}
+
+const { event } = Astro.props;
+const { Content } = await render(event);
+
+const isPast = new Date(event.data.date) < new Date();
+---
+
+<Layout
+  title={`${event.data.title} — Campfish`}
+  description={event.data.description}
+>
+  <div class="pt-32 pb-20 bg-white min-h-screen">
+    <div class="container-custom">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+        <!-- Main Content -->
+        <div class="lg:col-span-8">
+          <a
+            href="/events"
+            class="inline-flex items-center gap-2 text-slate-500 hover:text-orange-500 mb-8 transition-colors text-sm font-medium"
+          >
+            <ChevronLeft size={16} /> Ко всем событиям
+          </a>
+
+          <div class="mb-10">
+            <div class="flex items-center gap-3 mb-4">
+              <span
+                class={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg shadow-sm ${
+                  event.data.type === 'Соревнование'
+                    ? 'bg-red-500 text-white'
+                    : event.data.type === 'Выезд'
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-orange-500 text-white'
+                }`}
+              >
+                {event.data.type}
+              </span>
+              {
+                !isPast && (
+                  <span class="text-xs font-bold text-green-600 flex items-center gap-1.5 px-3 py-1.5 bg-green-50 rounded-lg">
+                    <span class="w-2 h-2 rounded-full bg-green-600 animate-pulse" />
+                    Регистрация открыта
+                  </span>
+                )
+              }
+            </div>
+            <h1
+              class="text-3xl md:text-5xl font-bold text-slate-900 mb-6 leading-tight"
+            >
+              {event.data.title}
+            </h1>
+            <p class="text-xl text-slate-600 leading-relaxed">
+              {event.data.description}
+            </p>
+          </div>
+
+          <div
+            class="relative h-[400px] rounded-[2.5rem] overflow-hidden mb-12 shadow-2xl shadow-slate-200"
+          >
+            <img
+              src={event.data.image}
+              alt={event.data.title}
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <div
+            class="prose prose-slate prose-lg max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 mb-16"
+          >
+            <Content />
+          </div>
+
+          <div
+            class="bg-slate-50 rounded-2xl p-8 md:p-12 border border-slate-100"
+          >
+            <h2 class="text-2xl font-bold text-slate-900 mb-8">
+              Что вас ждет?
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {
+                [
+                  'Интересные знакомства',
+                  'Обмен опытом и секретами',
+                  'Призы и подарки от спонсоров',
+                  'Вечер у костра и уха',
+                  'Мастер-классы от профи',
+                  'Тест-драйв снаряжения',
+                ].map((item) => (
+                  <div class="flex items-start gap-3">
+                    <CheckCircle2
+                        className="text-orange-500 flex-shrink-0"
+                        size={20}
+                      />
+                    <span class="text-slate-700 font-medium">{item}</span>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar / Registration -->
+        <div class="lg:col-span-4">
+          <div class="sticky top-32 space-y-8">
+            <div
+              class="bg-white rounded-[2rem] p-8 border border-slate-200 shadow-xl shadow-slate-100"
+            >
+              <h3 class="text-xl font-bold text-slate-900 mb-8">
+                Детали участия
+              </h3>
+
+              <div class="space-y-6 mb-10">
+                <div class="flex items-center gap-4">
+                  <div
+                    class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-500"
+                  >
+                    <Calendar size={24} />
+                  </div>
+                  <div>
+                    <div
+                      class="text-xs text-slate-500 uppercase tracking-widest font-bold"
+                    >
+                      Дата
+                    </div>
+                    <div class="text-slate-900 font-bold">
+                      {
+                        new Date(event.data.date).toLocaleDateString('ru-RU', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                  <div
+                    class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500"
+                  >
+                    <MapPin size={24} />
+                  </div>
+                  <div>
+                    <div
+                      class="text-xs text-slate-500 uppercase tracking-widest font-bold"
+                    >
+                      Место
+                    </div>
+                    <div class="text-slate-900 font-bold">
+                      {event.data.location}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                  <div
+                    class="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-500"
+                  >
+                    <Clock size={24} />
+                  </div>
+                  <div>
+                    <div
+                      class="text-xs text-slate-500 uppercase tracking-widest font-bold"
+                    >
+                      Время сбора
+                    </div>
+                    <div class="text-slate-900 font-bold">06:00 утра</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                  <div
+                    class="w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center text-green-500"
+                  >
+                    <Users size={24} />
+                  </div>
+                  <div>
+                    <div
+                      class="text-xs text-slate-500 uppercase tracking-widest font-bold"
+                    >
+                      Участников
+                    </div>
+                    <div class="text-slate-900 font-bold">Уже 42 человека</div>
+                  </div>
+                </div>
+              </div>
+
+              {
+                !isPast ? (
+                  <EventRegisterButton
+                    client:load
+                    eventTitle={event.data.title}
+                  />
+                ) : (
+                  <button
+                    disabled
+                    class="w-full bg-slate-100 text-slate-400 font-bold py-5 rounded-2xl cursor-not-allowed"
+                  >
+                    Регистрация закрыта
+                  </button>
+                )
+              }
+
+              <p class="text-center text-xs text-slate-400 mt-6">
+                Участие бесплатное. Количество мест ограничено.
+              </p>
+            </div>
+
+            <div
+              class="bg-slate-900 rounded-[2rem] p-8 text-white relative overflow-hidden"
+            >
+              <div
+                class="absolute top-0 right-0 w-1/2 h-full bg-orange-500/10 blur-2xl"
+              >
+              </div>
+              <h4 class="text-lg font-bold mb-4 relative z-10">
+                Есть вопросы?
+              </h4>
+              <p
+                class="text-slate-400 text-sm mb-6 relative z-10 leading-relaxed"
+              >
+                Присоединяйтесь к чату участников в Telegram, чтобы обсудить
+                детали и снаряжение.
+              </p>
+              <a
+                href="#"
+                class="inline-flex items-center gap-2 text-orange-500 font-bold hover:text-orange-400 transition-colors relative z-10"
+              >
+                Перейти в чат →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>

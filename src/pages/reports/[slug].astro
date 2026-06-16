@@ -1,0 +1,151 @@
+---
+import { getCollection, render, getEntry } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import {
+  ChevronLeft,
+  Calendar,
+  Fish,
+  MapPin,
+  Share2,
+  Heart,
+} from 'lucide-react';
+
+export async function getStaticPaths() {
+  const reports = await getCollection('reports');
+  return reports.map((report) => ({
+    params: { slug: report.id },
+    props: { report },
+  }));
+}
+
+const { report } = Astro.props;
+const { Content } = await render(report);
+
+// Получаем информацию о локации
+const location = await getEntry('locations', report.data.locationId);
+
+// Динамическая ссылка назад
+const backLink = location ? `/${location.data.region}/reports` : '/reports';
+---
+
+<Layout
+  title={`${report.data.title} — Campfish`}
+  description={`Отчет о рыбалке от ${report.data.author}.`}
+>
+  <div class="pt-32 pb-20 bg-slate-50 min-h-screen">
+    <div class="container-custom">
+      <div class="max-w-4xl mx-auto">
+        <a
+          href={backLink}
+          class="inline-flex items-center gap-2 text-slate-500 hover:text-orange-500 mb-8 transition-colors text-sm font-medium"
+        >
+          <ChevronLeft size={16} /> Ко всем отчетам
+        </a>
+
+        <article
+          class="bg-white rounded-[2.5rem] shadow-sm border border-slate-200/60 overflow-hidden"
+        >
+          {
+            report.data.image && (
+              <div class="h-[400px] w-full overflow-hidden">
+                <img
+                  src={report.data.image}
+                  alt={report.data.title}
+                  class="w-full h-full object-cover"
+                />
+              </div>
+            )
+          }
+
+          <div class="p-8 md:p-12">
+            <div class="flex flex-wrap items-center gap-6 mb-8">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold"
+                >
+                  {report.data.author[0]}
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-slate-900">
+                    {report.data.author}
+                  </div>
+                  <div class="text-xs text-slate-500">Автор отчета</div>
+                </div>
+              </div>
+
+              <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
+
+              <div class="flex items-center gap-2 text-slate-500">
+                <Calendar size={18} />
+                <span class="text-sm font-medium"
+                  >{
+                    new Date(report.data.date).toLocaleDateString('ru-RU', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })
+                  }</span
+                >
+              </div>
+
+              {
+                location && (
+                  <div class="flex items-center gap-2 text-slate-500">
+                    <MapPin size={18} />
+                    <a
+                      href={`/locations/${location.id}`}
+                      class="text-sm font-bold text-slate-900 hover:text-orange-500 transition-colors"
+                    >
+                      {location.data.title}
+                    </a>
+                  </div>
+                )
+              }
+            </div>
+
+            <h1
+              class="text-3xl md:text-5xl font-bold text-slate-900 mb-8 leading-tight"
+            >
+              {report.data.title}
+            </h1>
+
+            <div class="flex flex-wrap gap-2 mb-10">
+              {
+                report.data.fish.map((f) => (
+                  <span class="bg-slate-50 border border-slate-100 px-4 py-2 rounded-xl text-slate-600 text-sm font-semibold flex items-center gap-2">
+                    <Fish size={16} className="text-orange-500" /> {f}
+                  </span>
+                ))
+              }
+            </div>
+
+            <div
+              class="prose prose-slate prose-lg max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-strong:text-slate-900 mb-12"
+            >
+              <Content />
+            </div>
+
+            <div
+              class="pt-10 border-t border-slate-100 flex justify-between items-center"
+            >
+              <div class="flex gap-4">
+                <button
+                  class="flex items-center gap-2 text-slate-500 hover:text-red-500 transition-colors"
+                >
+                  <Heart size={20} />
+                  <span class="text-sm font-bold">12</span>
+                </button>
+                <button
+                  class="flex items-center gap-2 text-slate-500 hover:text-orange-500 transition-colors"
+                >
+                  <Share2 size={20} />
+                  <span class="text-sm font-bold">Поделиться</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</Layout>

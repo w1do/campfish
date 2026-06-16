@@ -1,0 +1,163 @@
+---
+import { Search, User, Menu } from 'lucide-react';
+
+const { pathname } = Astro.url;
+const isHome = pathname === '/';
+
+const headerClass = isHome 
+  ? "absolute top-0 w-full z-50 bg-transparent transition-all duration-300" 
+  : "sticky top-0 w-full z-50 bg-white/80 backdrop-blur-md shadow-sm transition-all duration-300";
+
+const textWhiteClass = isHome ? "text-white" : "text-slate-900";
+const textWhite80Class = isHome ? "text-white/80" : "text-slate-600";
+---
+
+<header
+  class={headerClass}
+  id="main-header"
+  data-is-home={isHome.toString()}
+>
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center py-4 md:py-6">
+      <!-- Logo -->
+      <div class="flex items-center gap-2">
+        <div
+          class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-fish"
+            ><path d="M6.5 12c.94 0 1.89.1 2.78.3"></path><path
+              d="M18.5 12c-1.3 0-2.58-.33-3.75-1.12C13.25 9.8 11.43 9 9.5 9c-1.3 0-2.55.33-3.75 1.12C4.58 11.03 3.3 12 2 12c1.3 0 2.58.33 3.75 1.12C6.95 14.17 8.77 15 10.7 15c1.3 0 2.55-.33 3.75-1.12.87-.58 1.83-.88 2.8-.88"
+            ></path><path d="M16 8c3.13 0 6 1 6 4s-2.87 4-6 4"></path><path
+              d="M12 5c0 3 2 4 2 7s-2 4-2 7"></path><path
+              d="M2 12c0 3 2 4 2 7s-2 4-2 7"></path><path d="M22 12s-2-2-2-5"
+            ></path><path d="M22 12s-2 2-2 5"></path></svg
+          >
+        </div>
+        <span class={`text-2xl font-bold ${textWhiteClass} tracking-tight`}
+          >Camp<span class="text-orange-500">fish</span></span
+        >
+      </div>
+
+      <!-- Navigation -->
+      <nav class="hidden md:flex items-center gap-8">
+        <a
+          href="/"
+          class={`text-sm font-medium ${textWhiteClass} hover:text-orange-500 transition-colors relative ${isHome ? "after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >Главная</a
+        >
+        <a
+          href="/locations"
+          class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname === '/locations' ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >Места</a
+        >
+        <a
+          href="/reports"
+          class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname === '/reports' ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >Отчеты</a
+        >
+        <a
+          href="/events"
+          class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname === '/events' ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >События</a
+        >
+        <a
+          href="/market"
+          class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname === '/market' ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >Барахолка</a
+        >
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-4">
+        <button
+          class={`p-2 ${textWhite80Class} hover:text-orange-500 transition-colors`}
+        >
+          <Search size={20} />
+        </button>
+        <button
+          class="hidden md:flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+        >
+          <User size={18} />
+          <span>Войти</span>
+        </button>
+        <button class={`md:hidden p-2 ${textWhiteClass}`}>
+          <Menu size={24} />
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const header = document.getElementById('main-header');
+  const isHome = header?.dataset.isHome === 'true';
+  const links = header?.querySelectorAll('nav a, .flex.items-center.gap-4 button, .text-2xl.font-bold');
+  
+  if (isHome) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        header?.classList.add(
+          'bg-white/80',
+          'backdrop-blur-md',
+          'shadow-sm',
+          'py-2',
+        );
+        header?.classList.remove('bg-transparent', 'py-4', 'md:py-6');
+        
+        // Change text to dark when scrolled
+        links?.forEach(link => {
+          if (link.classList.contains('text-white')) {
+            link.classList.remove('text-white');
+            link.classList.add('text-slate-900');
+          }
+          if (link.classList.contains('text-white/80')) {
+            link.classList.remove('text-white/80');
+            link.classList.add('text-slate-600');
+          }
+        });
+      } else {
+        header?.classList.remove(
+          'bg-white/80',
+          'backdrop-blur-md',
+          'shadow-sm',
+          'py-2',
+        );
+        header?.classList.add('bg-transparent', 'py-4', 'md:py-6');
+        
+        // Restore white text when at top
+        links?.forEach(link => {
+          if (link.classList.contains('text-slate-900')) {
+            link.classList.remove('text-slate-900');
+            link.classList.add('text-white');
+          }
+          if (link.classList.contains('text-slate-600')) {
+            link.classList.remove('text-slate-600');
+            link.classList.add('text-white/80');
+          }
+        });
+      }
+    });
+  } else {
+    // For non-home pages, the header is already dark/white bg, 
+    // but we might want it to shrink on scroll
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        header?.classList.add('py-2');
+        header?.classList.remove('py-4', 'md:py-6');
+      } else {
+        header?.classList.remove('py-2');
+        header?.classList.add('py-4', 'md:py-6');
+      }
+    });
+  }
+</script>

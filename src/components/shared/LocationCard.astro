@@ -1,0 +1,87 @@
+---
+import { Star, MapPin } from 'lucide-react';
+
+interface Props {
+  title: string;
+  description: string;
+  image: string;
+  category: string;
+  rating: number;
+  slug: string;
+  id: string; // Новое поле для ID (с путем типа fishing/slug)
+  region?: string;
+  fish?: string[];
+  tackle?: string[];
+  water?: string[];
+  layout?: 'fishing' | 'tourism';
+  'data-region'?: string;
+}
+
+const { title, description, image, category, rating, slug, id, region, fish, tackle, water, layout = 'fishing', ...rest } = Astro.props;
+
+// Формируем URL на основе id и региона
+const [type, itemSlug] = id.split('/');
+const locationUrl = `/${region}/locations/${type}/${itemSlug}`;
+---
+
+<div
+  class="bg-white rounded-xl border border-slate-200/60 overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-orange-500/20 group location-card"
+  data-region={region}
+  data-fish={fish?.join(',')}
+  data-tackle={tackle?.join(',')}
+  data-water={water?.join(',')}
+  data-category={category}
+  data-title={title}
+  data-description={description}
+  data-layout={layout}
+  {...rest}
+>
+  <div class="relative h-48 overflow-hidden">
+    <img
+      src={image}
+      alt={title}
+      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+    />
+    <div class="absolute top-3 left-3">
+      <span
+        class="bg-white/90 backdrop-blur-sm text-slate-900 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md shadow-sm"
+      >
+        {category}
+      </span>
+    </div>
+    <div class="absolute bottom-3 right-3">
+      <div
+        class="bg-white/90 backdrop-blur-sm flex items-center gap-1 px-2 py-1 rounded-md shadow-sm"
+      >
+        <Star size={12} className="text-orange-500 fill-orange-500" />
+        <span class="text-xs font-bold text-slate-900">{rating}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-5">
+    <h3
+      class="text-lg font-bold text-slate-900 mb-2 group-hover:text-orange-500 transition-colors"
+    >
+      <a href={locationUrl}>{title}</a>
+    </h3>
+    <p class="text-slate-600 text-sm line-clamp-2 mb-4 leading-relaxed">
+      {description}
+    </p>
+
+    <div
+      class="flex items-center justify-between pt-4 border-t border-slate-100"
+    >
+      <div class="flex items-center gap-1 text-slate-400">
+        <MapPin size={14} />
+        <span class="text-xs">25 км от вас</span>
+      </div>
+      <a
+        href={locationUrl}
+        class="text-sm font-semibold text-orange-500 hover:text-orange-600 transition-colors"
+      >
+        Подробнее →
+      </a>
+    </div>
+  </div>
+</div>

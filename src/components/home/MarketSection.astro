@@ -1,0 +1,58 @@
+---
+import { getCollection } from 'astro:content';
+import MarketCard from '../shared/MarketCard.astro';
+import { ChevronRight, ShoppingBag } from 'lucide-react';
+
+const marketItems = await getCollection('market');
+const featuredItems = marketItems.slice(0, 4);
+---
+
+<section class="py-20 bg-white">
+  <div class="container-custom">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <div class="bg-orange-100 p-2 rounded-lg">
+            <ShoppingBag className="text-orange-600" size={20} />
+          </div>
+          <span class="text-orange-600 font-bold uppercase tracking-wider text-xs">Маркет и барахолка</span>
+        </div>
+        <h2 class="text-3xl font-bold text-slate-900 mb-2">
+          Купить дешево снасти, или получить бесплатно
+        </h2>
+        <p class="text-slate-600">Актуальные объявления от рыбаков вашего региона</p>
+      </div>
+      <a
+        href="/market"
+        class="flex items-center gap-1 text-orange-500 font-semibold hover:text-orange-600 transition-colors group"
+      >
+        Перейти в маркет 
+        <ChevronRight size={20} class="transition-transform group-hover:translate-x-1" />
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {
+        featuredItems.map((item) => (
+          <MarketCard
+            title={item.data.title}
+            price={item.data.price}
+            category={item.data.category}
+            city={item.data.city}
+            image={item.data.image}
+            id={item.id}
+          />
+        ))
+      }
+    </div>
+    
+    <div class="mt-12 text-center md:hidden">
+      <a
+        href="/market"
+        class="inline-flex items-center justify-center w-full px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-colors"
+      >
+        Все объявления
+      </a>
+    </div>
+  </div>
+</section>

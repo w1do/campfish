@@ -1,0 +1,79 @@
+---
+import { Calendar, Fish, MessageSquare } from 'lucide-react';
+
+interface Props {
+  title: string;
+  author: string;
+  date: Date;
+  fish: string[];
+  image?: string;
+  slug: string;
+}
+
+const { title, author, date, fish, image, slug } = Astro.props;
+---
+
+<div
+  class="bg-white rounded-xl border border-slate-200/60 overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-orange-500/20 group flex flex-col h-full"
+>
+  {
+    image && (
+      <div class="relative h-48 overflow-hidden">
+        <img
+          src={image}
+          alt={title}
+          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+        />
+      </div>
+    )
+  }
+
+  <div class="p-5 flex flex-col flex-grow">
+    <div class="flex items-center gap-2 mb-3">
+      <div
+        class="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-[10px]"
+      >
+        {author[0]}
+      </div>
+      <span class="text-xs font-semibold text-slate-900">{author}</span>
+      <span class="text-slate-300 text-[10px]">•</span>
+      <div class="flex items-center gap-1 text-slate-400">
+        <Calendar size={12} />
+        <span class="text-[10px]"
+          >{new Date(date).toLocaleDateString('ru-RU')}</span
+        >
+      </div>
+    </div>
+
+    <h3
+      class="text-lg font-bold text-slate-900 mb-3 group-hover:text-orange-500 transition-colors leading-tight"
+    >
+      <a href={`/reports/${slug}`}>{title}</a>
+    </h3>
+
+    <div class="flex flex-wrap gap-1 mb-4">
+      {
+        fish.map((f) => (
+          <span class="text-[10px] bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-full text-slate-500 flex items-center gap-1">
+            <Fish size={10} /> {f}
+          </span>
+        ))
+      }
+    </div>
+
+    <div
+      class="mt-auto pt-4 border-t border-slate-50 flex justify-between items-center"
+    >
+      <div class="flex items-center gap-1 text-slate-400">
+        <MessageSquare size={14} />
+        <span class="text-xs">0 коммент.</span>
+      </div>
+      <a
+        href={`/reports/${slug}`}
+        class="text-sm font-semibold text-orange-500 hover:text-orange-600 transition-colors"
+      >
+        Читать →
+      </a>
+    </div>
+  </div>
+</div>

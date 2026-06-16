@@ -1,0 +1,132 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ReportCard from '../../components/shared/ReportCard.astro';
+import AddReportButton from '../../components/shared/AddReportButton';
+import { getCollection } from 'astro:content';
+import { Search, Filter, MapPin } from 'lucide-react';
+
+const allReports = await getCollection('reports');
+const allLocations = await getCollection('locations');
+const allRegions = await getCollection('regions');
+
+// Сортировка отчетов по дате (новые сверху)
+const sortedReports = allReports.sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+// Собираем уникальные виды рыб для фильтров
+const fishTypes = [...new Set(allReports.flatMap((r) => r.data.fish))];
+
+// Функция для получения названия региона по отчету
+const getRegionName = (report) => {
+  const location = allLocations.find(loc => loc.id === report.data.locationId);
+  if (!location) return null;
+  const region = allRegions.find(reg => reg.id === location.data.region);
+  return region ? region.data.title : null;
+};
+---
+
+<Layout
+  title="Отчеты о рыбалке — Campfish"
+  description="Свежие отчеты о рыбалке от участников нашего сообщества. Фотографии, снасти и секреты успеха."
+>
+  <div class="pt-32 pb-20 bg-slate-50 min-h-screen">
+    <div class="container-custom">
+      <!-- Header Section -->
+      <div
+        class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12"
+      >
+        <div>
+          <h1 class="text-4xl font-bold text-slate-900 mb-4">
+            Отчеты о рыбалке
+          </h1>
+          <p class="text-lg text-slate-600 max-w-2xl">
+            Делитесь своими успехами, фотографиями улова и эмоциями от отдыха на
+            природе.
+          </p>
+        </div>
+        <AddReportButton client:load />
+      </div>
+
+      <!-- Filters & Search Bar -->
+      <div
+        class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/60 mb-10 flex flex-col md:flex-row gap-4 items-center"
+      >
+        <div class="relative flex-grow w-full group">
+          <div
+            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-orange-500 transition-colors"
+          >
+            <Search size={18} />
+          </div>
+          <input
+            type="text"
+            placeholder="Поиск по рыбе, автору или месту..."
+            class="w-full pl-12 pr-4 py-3 bg-slate-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-orange-500/20 outline-none transition-all"
+          />
+        </div>
+
+        <div class="flex gap-2 w-full md:w-auto">
+          <div class="relative flex-grow md:w-48 group">
+            <div
+              class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-orange-500 transition-colors"
+            >
+              <Filter size={16} />
+            </div>
+            <select
+              class="w-full pl-10 pr-8 py-3 bg-slate-50 border-none rounded-xl text-sm appearance-none cursor-pointer focus:ring-2 focus:ring-orange-500/20 outline-none"
+            >
+              <option>Любая рыба</option>
+              {fishTypes.map((fish) => <option value={fish}>{fish}</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Grid -->
+      {
+        sortedReports.length > 0 ? (
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {sortedReports.map((report, index) => (
+              <div
+                class="animate-fade-in-up"
+                style={`animation-delay: ${index * 100}ms`}
+              >
+                <ReportCard
+                  title={report.data.title}
+                  author={report.data.author}
+                  date={report.data.date}
+                  fish={report.data.fish}
+                  image={report.data.image}
+                  slug={report.id}
+                />
+                {getRegionName(report) && (
+                  <div class="mt-2 flex items-center gap-1 text-[10px] text-slate-400 font-medium px-1">
+                    <MapPin size={10} /> {getRegionName(report)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div class="text-center py-20 bg-white rounded-2xl border border-dashed border-slate-200">
+            <p class="text-slate-500">
+              Отчетов еще нет. Поделитесь своим первым уловом!
+            </p>
+          </div>
+        )
+      }
+
+      <!-- Pagination (Placeholder) -->
+      <div class="mt-16 flex justify-center gap-2">
+        <button
+          class="w-10 h-10 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 font-bold hover:border-orange-500 hover:text-orange-500 transition-all"
+          >1</button
+        >
+        <button
+          class="w-10 h-10 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 hover:border-slate-300 transition-all"
+          >2</button
+        >
+      </div>
+    </div>
+  </div>
+</Layout>

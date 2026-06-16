@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import EventCard from '../shared/EventCard.astro';
+import { Calendar, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+
+const allEvents = await getCollection('events');
+const eventsToShow = allEvents.slice(0, 6);
+---
+
+<div class="events-swiper-container relative">
+  <div class="flex justify-between items-end mb-10">
+    <div>
+      <div class="flex items-center gap-2 mb-2">
+        <Calendar className="text-orange-500" size={24} />
+        <h2 class="text-3xl font-bold text-slate-900">Ближайшие события</h2>
+      </div>
+      <p class="text-slate-600">Соревнования, фестивали и совместные выезды</p>
+    </div>
+
+    <div class="flex gap-2">
+      <button
+        class="swiper-button-prev-custom w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:border-orange-500 hover:text-orange-500 transition-all cursor-pointer"
+      >
+        <ChevronLeft size={20} />
+      </button>
+      <button
+        class="swiper-button-next-custom w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:border-orange-500 hover:text-orange-500 transition-all cursor-pointer"
+      >
+        <ChevronRight size={20} />
+      </button>
+    </div>
+  </div>
+
+  <div class="swiper eventsSwiper overflow-hidden">
+    <div class="swiper-wrapper">
+      {
+        eventsToShow.map((event) => (
+          <div class="swiper-slide h-auto">
+            <EventCard
+              title={event.data.title}
+              description={event.data.description}
+              date={event.data.date}
+              location={event.data.location}
+              image={event.data.image}
+              type={event.data.type}
+              slug={event.id}
+            />
+          </div>
+        ))
+      }
+    </div>
+    <div class="swiper-pagination !relative !mt-8"></div>
+  </div>
+
+  <div class="mt-12 text-center">
+    <a
+      href="/events"
+      class="inline-flex items-center gap-2 text-slate-900 font-bold hover:text-orange-500 transition-colors group"
+    >
+      Смотреть все события
+      <ArrowRight
+        size={20}
+        className="group-hover:translate-x-1 transition-transform"
+      />
+    </a>
+  </div>
+</div>
+
+<script>
+  import Swiper from 'swiper';
+  import { Navigation, Pagination, Autoplay } from 'swiper/modules';
+
+  function initSwiper() {
+    new Swiper('.eventsSwiper', {
+      modules: [Navigation, Pagination, Autoplay],
+      slidesPerView: 1,
+      spaceBetween: 24,
+      loop: true,
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false,
+      },
+      pagination: {
+        el: '.swiper-pagination',
+        clickable: true,
+      },
+      navigation: {
+        nextEl: '.swiper-button-next-custom',
+        prevEl: '.swiper-button-prev-custom',
+      },
+      breakpoints: {
+        768: {
+          slidesPerView: 1,
+        },
+        1024: {
+          slidesPerView: 1.2,
+        },
+      },
+    });
+  }
+
+  // Инициализация при загрузке и при смене страниц (Astro View Transitions, если будут)
+  initSwiper();
+  document.addEventListener('astro:after-swap', initSwiper);
+</script>
+
+<style is:global>
+  @reference "tailwindcss";
+
+  .eventsSwiper .swiper-pagination-bullet {
+    @apply w-2 h-2 bg-slate-200 opacity-100 transition-all;
+  }
+  .eventsSwiper .swiper-pagination-bullet-active {
+    @apply w-6 bg-orange-500 rounded-full;
+  }
+</style>

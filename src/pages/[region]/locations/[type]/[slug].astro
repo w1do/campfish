@@ -1,0 +1,377 @@
+---
+import { getCollection, render } from 'astro:content';
+import FishLayout from '../../../../layouts/FishLayout.astro';
+import TouristLayout from '../../../../layouts/TouristLayout.astro';
+import Map from '../../../../components/shared/Map';
+import InviteModal from '../../../../components/shared/InviteModal';
+import { MapPin, Star, ChevronLeft, Info, Navigation, Heart } from 'lucide-react';
+
+export async function getStaticPaths() {
+  const locations = await getCollection('locations');
+  return locations.map((location) => {
+    // В Astro v5+ с лоадерами, id может содержать путь. 
+    // Если файлы лежат в fishing/ или tourism/, то id будет 'fishing/filename'
+    const [type, slug] = location.id.split('/');
+    
+    return {
+      params: { 
+        region: location.data.region,
+        type: type,
+        slug: slug
+      },
+      props: { location },
+    };
+  });
+}
+
+const { location } = Astro.props;
+const { type } = Astro.params;
+const { Content } = await render(location);
+
+// Получаем отчеты для этой локации
+const allReports = await getCollection('reports');
+const locationReports = allReports.filter(
+  (r) => r.data.locationId === location.id,
+);
+
+// Логика расчета ближайших локаций
+const allLocations = await getCollection('locations');
+
+function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371; // Радиус Земли в км
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+const nearbyLocations = allLocations
+  .filter((loc) => loc.id !== location.id && loc.data.coordinates && location.data.coordinates)
+  .map((loc) => {
+    const dist = getDistance(
+      location.data.coordinates!.lat,
+      location.data.coordinates!.lng,
+      loc.data.coordinates!.lat,
+      loc.data.coordinates!.lng,
+    );
+    return { ...loc, distance: dist };
+  })
+  .sort((a, b) => a.distance - b.distance)
+  .slice(0, 4);
+
+// Подготовка данных для карты (текущая локация + рандомные точки вокруг для визуализации)
+const randomPoints = location.data.coordinates
+  ? [
+      { lat: 0.005, lng: 0.008, title: 'Место для палатки' },
+      { lat: -0.004, lng: 0.012, title: 'Хороший клёв окуня' },
+      { lat: 0.01, lng: -0.005, title: 'Подход к воде' },
+      { lat: -0.008, lng: -0.01, title: 'Парковка' },
+      { lat: 0.002, lng: 0.015, title: 'Секретная точка' },
+    ].map((p, i) => ({
+      id: `random-${i}`,
+      title: p.title,
+      lat: location.data.coordinates!.lat + p.lat,
+      lng: location.data.coordinates!.lng + p.lng,
+    }))
+  : [];
+
+const mapLocations = [
+  ...(location.data.coordinates
+    ? [
+        {
+          id: location.id,
+          title: location.data.title,
+          lat: location.data.coordinates.lat,
+          lng: location.data.coordinates.lng,
+        },
+      ]
+    : []),
+  ...randomPoints,
+];
+
+const SelectedLayout = type === 'tourism' ? TouristLayout : FishLayout;
+---
+
+<SelectedLayout
+  title={`${location.data.title} — Campfish`}
+  description={location.data.description}
+>
+  <div class="bg-white min-h-screen">
+    <!-- Hero Image Section -->
+    <div class="relative h-[50vh] min-h-[400px]">
+      <img
+        src={location.data.image}
+        alt={location.data.title}
+        class="w-full h-full object-cover"
+      />
+      <div
+        class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"
+      >
+      </div>
+
+      <div class="absolute bottom-0 left-0 w-full p-8 md:p-16">
+        <div class="container-custom">
+          <a
+            href={`/${location.data.region}/locations`}
+            class="inline-flex items-center gap-2 text-white/80 hover:text-white mb-6 transition-colors text-sm font-medium"
+          >
+            <ChevronLeft size={16} /> Назад к списку
+          </a>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <span
+              class="bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded"
+            >
+              {location.data.category}
+            </span>
+            <div
+              class="flex items-center gap-1 bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded text-xs"
+            >
+              <Star size={12} className="fill-orange-500 text-orange-500" />
+              <span class="font-bold">{location.data.rating}</span>
+            </div>
+          </div>
+          <h1
+            class="text-4xl md:text-6xl font-bold text-white mb-4 leading-tight"
+          >
+            {location.data.title}
+          </h1>
+          <div class="flex items-center gap-2 text-white/90">
+            <MapPin size={18} className="text-orange-500" />
+            <span class="text-lg">{location.data.region === 'tyumen' ? 'Тюменская область' : 'Свердловская область'}, Россия</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-custom py-16">
+      {
+        nearbyLocations.length > 0 && (
+          <div class="mb-12">
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 px-4">Ближайшие места</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {nearbyLocations.map((loc) => {
+                const [lType, lSlug] = loc.id.split('/');
+                return (
+                  <a 
+                    href={`/${loc.data.region}/locations/${lType}/${lSlug}`}
+                    class="group bg-white p-4 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
+                  >
+                    <div class="flex flex-col gap-3">
+                      <div class="flex justify-between items-start">
+                        <div>
+                          <h3 class="font-bold text-slate-900 group-hover:text-orange-500 transition-colors">
+                            {loc.data.title}
+                          </h3>
+                          <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                            <Navigation size={10} />
+                            от вас {loc.distance < 1 ? `${(loc.distance * 1000).toFixed(0)} м` : `${loc.distance.toFixed(1)} км`}
+                          </p>
+                        </div>
+                        <div class="flex items-center gap-1 text-slate-400 group-hover:text-red-500 transition-colors">
+                          <Heart size={12} class={loc.data.likes > 50 ? "fill-red-500 text-red-500" : ""} />
+                          <span class="text-[10px] font-bold">{loc.data.likes}</span>
+                        </div>
+                      </div>
+                      
+                      <div class="flex flex-wrap gap-1">
+                        {loc.data.fish.slice(0, 3).map((fish) => (
+                          <span class="text-[9px] bg-slate-50 text-slate-600 px-2 py-0.5 rounded-full border border-slate-100">
+                            {fish}
+                          </span>
+                        ))}
+                      </div>
+
+                      {loc.data.popularity && (
+                        <div class="mt-1">
+                          <span class={`text-[9px] font-bold uppercase tracking-tight px-2 py-0.5 rounded ${
+                            loc.data.popularity === 'сверх популярное' 
+                              ? 'bg-orange-100 text-orange-600' 
+                              : loc.data.popularity === 'активное'
+                              ? 'bg-green-100 text-green-600'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {loc.data.popularity}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )
+      }
+
+      {
+        location.data.coordinates && (
+          <div class="mb-16">
+            <div class="bg-white p-3 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-100 overflow-hidden mb-6">
+              <Map
+                client:only="react"
+                locations={mapLocations}
+                zoom={18}
+                className="h-[500px] w-full rounded-[2rem]"
+              />
+            </div>
+            <div class="flex flex-col md:flex-row gap-4">
+              <a
+                href={`https://2gis.ru/routeSearch/rsType/car/to/${location.data.coordinates.lat},${location.data.coordinates.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
+              >
+                <Navigation size={20} /> Построить маршрут в 2ГИС
+              </a>
+              <InviteModal client:load locationName={location.data.title} />
+            </div>
+          </div>
+        )
+      }
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+        <!-- Main Content -->
+        <div class="lg:col-span-8">
+          <div
+            class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-a:text-orange-500 mb-16"
+          >
+            <Content />
+          </div>
+
+          <!-- Reports Section for this location -->
+          <div class="border-t border-slate-100 pt-16">
+            <h2
+              class="text-2xl font-bold text-slate-900 mb-8 flex items-center gap-2"
+            >
+              Последние отчеты <span class="text-slate-300 font-normal"
+                >({locationReports.length})</span
+              >
+            </h2>
+
+            {
+              locationReports.length > 0 ? (
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {locationReports.map((report) => (
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col h-full">
+                      <div class="flex-grow">
+                        <div class="flex items-center gap-3 mb-4">
+                          <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-xs shrink-0">
+                            {report.data.author[0]}
+                          </div>
+                          <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900 truncate">
+                              {report.data.author}
+                            </div>
+                            <div class="text-[10px] text-slate-500">
+                              {new Date(report.data.date).toLocaleDateString(
+                                'ru-RU',
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900 mb-2 line-clamp-2">
+                          {report.data.title}
+                        </h4>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                          {report.data.fish.slice(0, 3).map((f) => (
+                            <span class="text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-600">
+                              #{f}
+                            </span>
+                          ))}
+                          {report.data.fish.length > 3 && (
+                             <span class="text-[10px] text-slate-400">
+                               +{report.data.fish.length - 3}
+                             </span>
+                          )}
+                        </div>
+                      </div>
+                      <a
+                        href={`/reports/${report.id}`}
+                        class="text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors mt-auto"
+                      >
+                        Читать полностью →
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  <p class="text-slate-500 italic">
+                    Пока никто не написал отчет об этом месте. Станьте первым!
+                  </p>
+                </div>
+              )
+            }
+          </div>
+        </div>
+
+        <!-- Sidebar Info -->
+        <div class="lg:col-span-4">
+          <div class="sticky top-32 space-y-8">
+            <div class="bg-slate-50 rounded-2xl p-8 border border-slate-100">
+              <h3
+                class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2"
+              >
+                <Info size={20} className="text-orange-500" /> Основная информация
+              </h3>
+              <ul class="space-y-4">
+                <li
+                  class="flex justify-between items-center py-3 border-b border-slate-200/50"
+                >
+                  <span class="text-slate-500 text-sm">Тип водоема</span>
+                  <span class="text-slate-900 font-semibold text-sm"
+                    >{location.data.category}</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center py-3 border-b border-slate-200/50"
+                >
+                  <span class="text-slate-500 text-sm">Прозрачность воды</span>
+                  <span class="text-slate-900 font-semibold text-sm"
+                    >Высокая</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center py-3 border-b border-slate-200/50"
+                >
+                  <span class="text-slate-500 text-sm">Дно</span>
+                  <span class="text-slate-900 font-semibold text-sm"
+                    >Песок/Ил</span
+                  >
+                </li>
+              </ul>
+              <a
+                href={`https://2gis.ru/routeSearch/rsType/car/to/${location.data.coordinates.lat},${location.data.coordinates.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full mt-8 bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
+              >
+                <Navigation size={18} /> Построить маршрут
+              </a>
+            </div>
+
+            <!-- Weather Widget Placeholder -->
+            <div
+              class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-8 text-white"
+            >
+              <h3 class="text-lg font-bold mb-4">Погода сейчас</h3>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-4xl font-bold mb-1">+22°C</div>
+                  <div class="text-sm text-blue-100">Облачно, без осадков</div>
+                </div>
+                <div class="text-5xl">⛅</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</SelectedLayout>

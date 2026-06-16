@@ -1,0 +1,642 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import LocationCard from '../../components/shared/LocationCard.astro';
+import ReportCard from '../../components/shared/ReportCard.astro';
+import Map from '../../components/shared/Map';
+import AiAssistant from '../../components/shared/AiAssistant';
+import { MapPin, Fish, Anchor, Navigation, Info, ChevronRight, Search, Heart, Eye, BookOpen } from 'lucide-react';
+
+export async function getStaticPaths() {
+  const regions = await getCollection('regions');
+  return regions.map((region) => ({
+    params: { region: region.id },
+    props: { region },
+  }));
+}
+
+const { region } = Astro.props;
+
+// Получаем локации этого региона
+const allLocations = await getCollection('locations');
+const regionalLocations = allLocations.filter(
+  (loc) => loc.data.region === region.id
+);
+
+// Получаем отчеты этого региона
+const allReports = await getCollection('reports');
+const regionalReports = allReports.filter((report) => {
+  const location = allLocations.find((loc) => loc.id === report.data.locationId);
+  return location && location.data.region === region.id;
+});
+
+// Подготовка данных для карты
+const mapLocations = regionalLocations
+  .filter(loc => loc.data.coordinates)
+  .map(loc => ({
+    id: loc.id,
+    title: loc.data.title,
+    lat: loc.data.coordinates!.lat,
+    lng: loc.data.coordinates!.lng,
+    image: loc.data.image,
+    category: loc.data.category,
+    fish: loc.data.fish,
+    tackle: loc.data.tackle,
+    description: loc.data.description,
+    region: loc.data.region,
+  }));
+
+const fishTypes = [
+  { title: 'Щука', image: '/images/fish/shuka.png' },
+  { title: 'Лещ', image: '/images/fish/lesh.png' },
+  { title: 'Карась', image: '/images/fish/karas.jpg' },
+  { title: 'Окунь', image: '/images/fish/okun.png' },
+  { title: 'Судак', image: '/images/fish/sudak.png' },
+  { title: 'Сом', image: '/images/fish/som.png' },
+  { title: 'Линь', image: '/images/fish/lin.png' },
+];
+
+// Список рыб (уникальные из локаций + из данных региона)
+const fishInRegionTitles = [...new Set([
+  ...region.data.mainFish,
+  ...regionalLocations.flatMap(loc => loc.data.fish)
+])];
+
+const fishInRegion = fishTypes.filter(f => fishInRegionTitles.includes(f.title));
+// Если в списке нет рыб из fishTypes, берем первые доступные для примера
+const displayFish = fishInRegion.length > 0 ? fishInRegion : fishTypes.slice(0, 4);
+
+const tackleTypes = [
+  { title: 'Спиннинг', image: '/images/snast/spinning.png' },
+  { title: 'Фидер', image: '/images/snast/fider.png' },
+  { title: 'Удочка', image: '/images/snast/udochka.webp' },
+  { title: 'Донка', image: '/images/snast/donka.png' },
+  { title: 'Закидушка', image: '/images/snast/zakidushka.png' },
+];
+
+// Снасти (уникальные из локаций)
+const tackleInRegionTitles = [...new Set(
+  regionalLocations.flatMap(loc => loc.data.tackle)
+)];
+
+const tackleInRegion = tackleTypes.filter(t => tackleInRegionTitles.includes(t.title));
+const displayTackle = tackleInRegion.length > 0 ? tackleInRegion : tackleTypes.slice(0, 4);
+
+const waterCategories = ['Река', 'Озеро', 'Пруд'];
+---
+
+<Layout 
+  title={`${region.data.title} — Campfish`}
+  description={`Рыбалка и отдых в ${region.data.title}. Карты, отчеты и секретные места.`}
+>
+  <!-- Hero Section -->
+  <div class="relative h-[60vh] min-h-[500px] flex items-center overflow-hidden">
+    <div class="absolute inset-0">
+      <img 
+        src={region.data.image} 
+        alt={region.data.title}
+        class="w-full h-full object-cover"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-900/90 via-slate-900/40 to-transparent"></div>
+    </div>
+    
+    <div class="w-full px-6 lg:px-12 relative z-10 text-white">
+      <div>
+        <div class="flex items-center gap-2 text-orange-400 font-bold uppercase tracking-wider mb-4">
+          <MapPin size={20} />
+          Регион
+        </div>
+        <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+          {region.data.title}
+        </h1>
+        <p class="text-xl text-slate-200 mb-8 leading-relaxed">
+          Откройте для себя лучшие места для рыбалки и активного отдыха в {region.data.title}. 
+          {regionalLocations.length} проверенных локаций от нашего сообщества.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="#locations" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-8 rounded-xl transition-all shadow-lg shadow-orange-500/20">
+            Смотреть места
+          </a>
+          <div class="bg-white/10 backdrop-blur-md px-6 py-4 rounded-xl border border-white/10">
+            <span class="text-slate-300 block text-sm">Мест на карте</span>
+            <span class="text-2xl font-bold">{regionalLocations.length}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-custom py-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+      <!-- Main Content -->
+      <div class="lg:col-span-8">
+
+
+        <!-- Useful Articles (Stories Style) -->
+        <section class="mb-20">
+          <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-500 shadow-sm">
+                <BookOpen size={24} />
+              </div>
+              <h2 class="text-3xl font-bold text-slate-900">Полезные статьи</h2>
+            </div>
+            <a href="/blog" class="text-slate-400 hover:text-orange-500 font-medium transition-colors flex items-center gap-2 group">
+              Все статьи <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </a>
+          </div>
+          
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            {[
+              { 
+                title: 'Как поймать трофейную щуку', 
+                category: 'Советы',
+                image: '/images/report/1.jpg', 
+                likes: 124, 
+                views: '1.2k' 
+              },
+              { 
+                title: 'Топ 5 снастей на карася', 
+                category: 'Снасти',
+                image: '/images/regions/tyumen.jpg', 
+                likes: 89, 
+                views: '840' 
+              },
+              { 
+                title: 'Секреты ночной рыбалки', 
+                category: 'Мастер-класс',
+                image: '/images/fish/som.png', 
+                likes: 256, 
+                views: '2.5k' 
+              },
+              { 
+                title: 'Где ловить окуня весной?', 
+                category: 'Места',
+                image: '/images/fish/okun.png', 
+                likes: 112, 
+                views: '1.1k' 
+              }
+            ].map(article => (
+              <a href="/blog" class="group relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-2">
+                <div class="absolute inset-0 z-0">
+                  <img src={article.image} alt={article.title} class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent"></div>
+                </div>
+                
+                <div class="absolute top-4 left-4 z-10">
+                  <span class="bg-orange-500/90 backdrop-blur-md text-[10px] font-bold text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                    {article.category}
+                  </span>
+                </div>
+                
+                <div class="absolute inset-x-0 bottom-0 p-6 z-10">
+                  <h4 class="text-white font-bold text-lg mb-4 leading-tight group-hover:text-orange-300 transition-colors">
+                    {article.title}
+                  </h4>
+                  <div class="flex items-center gap-4 text-white/60 text-xs">
+                    <span class="flex items-center gap-1.5 bg-white/10 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-white/5">
+                      <Heart size={14} className="text-orange-500" /> {article.likes}
+                    </span>
+                    <span class="flex items-center gap-1.5 bg-white/10 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-white/5">
+                      <Eye size={14} className="text-blue-400" /> {article.views}
+                    </span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <!-- Fish Section -->
+        <section class="mb-20 overflow-hidden">
+          <div class="flex items-center justify-between mb-8">
+            <h2 class="text-3xl font-bold text-slate-900 flex items-center gap-3">
+              <Fish className="text-orange-500" /> Какая рыба водится
+            </h2>
+            <div class="flex gap-2">
+              <button class="fish-prev bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                <ChevronRight class="rotate-180" size={20} />
+              </button>
+              <button class="fish-next bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          </div>
+          
+          <div class="swiper regional-fish-swiper">
+            <div class="swiper-wrapper">
+              {displayFish.map(fish => (
+                <div class="swiper-slide !h-auto">
+                  <button 
+                    class="fish-filter-btn w-full text-left bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all text-center group h-full flex flex-col items-center justify-center"
+                    data-fish={fish.title}
+                  >
+                    <div class="w-full aspect-[4/3] mb-4 relative flex items-center justify-center">
+                      <img 
+                        src={fish.image} 
+                        alt={fish.title}
+                        class="max-w-[80%] max-h-[80%] object-contain drop-shadow-2xl transition-transform duration-500 group-hover:scale-110"
+                      />
+                    </div>
+                    <span class="font-bold text-lg text-slate-800">{fish.title}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <!-- Tackle Section -->
+        <section class="mb-20 overflow-hidden">
+          <div class="flex items-center justify-between mb-8">
+            <h2 class="text-3xl font-bold text-slate-900 flex items-center gap-3">
+              <Anchor className="text-orange-500" /> Что брать с собой
+            </h2>
+            <div class="flex gap-2">
+              <button class="tackle-prev bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                <ChevronRight class="rotate-180" size={20} />
+              </button>
+              <button class="tackle-next bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          </div>
+          
+          <div class="swiper regional-tackle-swiper">
+            <div class="swiper-wrapper">
+              {displayTackle.map(tackle => (
+                <div class="swiper-slide !h-auto">
+                  <button 
+                    class="tackle-filter-btn w-full text-left bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all text-center group h-full flex flex-col items-center justify-center"
+                    data-tackle={tackle.title}
+                  >
+                    <div class="w-full aspect-[4/3] mb-4 relative flex items-center justify-center">
+                      <img 
+                        src={tackle.image} 
+                        alt={tackle.title}
+                        class="max-w-[80%] max-h-[80%] object-contain drop-shadow-2xl transition-transform duration-500 group-hover:scale-110"
+                      />
+                    </div>
+                    <span class="font-bold text-lg text-slate-800">{tackle.title}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <!-- Locations Map -->
+        <section id="map" class="mb-20">
+          <h2 class="text-3xl font-bold text-slate-900 mb-8">Карта мест региона</h2>
+          <div class="bg-white p-4 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-100 overflow-hidden">
+             <Map 
+                client:only="react" 
+                locations={mapLocations} 
+                zoom={7}
+                className="h-[500px] w-full rounded-[2rem]"
+              />
+          </div>
+        </section>
+
+        <!-- Locations List -->
+        <section id="locations" class="mb-20">
+          <div class="flex justify-between items-end mb-8">
+            <div>
+              <h2 class="text-3xl font-bold text-slate-900 mb-2">Локации региона</h2>
+              <p class="text-slate-500">Все проверенные места в {region.data.title}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {regionalLocations.map(location => (
+              <LocationCard
+                title={location.data.title}
+                description={location.data.description}
+                image={location.data.image}
+                category={location.data.category}
+                rating={location.data.rating}
+                slug={location.id.split('/')[1]}
+                id={location.id}
+                region={location.data.region}
+                layout={waterCategories.includes(location.data.category) ? 'fishing' : 'tourism'}
+              />
+            ))}
+          </div>
+        </section>
+
+        <!-- Regional Reports Swiper -->
+        <section class="mb-20 overflow-hidden">
+          <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-500 shadow-sm">
+                <BookOpen size={24} />
+              </div>
+              <h2 class="text-3xl font-bold text-slate-900">Последние отчеты</h2>
+            </div>
+            <div class="flex items-center gap-4">
+              <a href={`/${region.id}/reports`} class="hidden md:flex items-center gap-2 text-slate-400 hover:text-orange-500 font-medium transition-colors group">
+                Все отчеты <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              </a>
+              <div class="flex gap-2">
+                <button class="reports-prev bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                  <ChevronRight class="rotate-180" size={20} />
+                </button>
+                <button class="reports-next bg-white border border-slate-200 w-10 h-10 rounded-full flex items-center justify-center text-slate-600 hover:text-orange-500 hover:border-orange-500 transition-all shadow-sm">
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="swiper regional-reports-swiper">
+            <div class="swiper-wrapper">
+              {regionalReports.length > 0 ? (
+                regionalReports.map((report) => (
+                  <div class="swiper-slide !h-auto">
+                    <ReportCard
+                      title={report.data.title}
+                      author={report.data.author}
+                      date={report.data.date}
+                      fish={report.data.fish}
+                      image={report.data.image}
+                      slug={report.id}
+                    />
+                  </div>
+                ))
+              ) : (
+                <div class="w-full bg-slate-50 rounded-3xl p-12 text-center border border-dashed border-slate-200">
+                  <p class="text-slate-400">Отчетов в этом регионе пока нет. Будьте первым!</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="lg:col-span-4">
+        <div class="sticky top-32 space-y-8">
+          <!-- AI Assistant -->
+          <AiAssistant client:load />
+
+          <!-- Divider -->
+          <div class="py-2">
+            <div class="h-px bg-slate-200 w-full"></div>
+          </div>
+
+          <!-- Quick Navigation -->
+          <div class="bg-slate-50 rounded-3xl p-8 border border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900 mb-6">Быстрый переход</h3>
+            <div class="grid grid-cols-1 gap-3">
+              <a href="#map" class="flex items-center gap-3 p-4 bg-white rounded-2xl border border-slate-100 hover:border-orange-200 transition-all group">
+                <Navigation size={18} className="text-slate-400 group-hover:text-orange-500" />
+                <span class="font-medium text-slate-700">Карта региона</span>
+              </a>
+              <a href="#locations" class="flex items-center gap-3 p-4 bg-white rounded-2xl border border-slate-100 hover:border-orange-200 transition-all group">
+                <MapPin size={18} className="text-slate-400 group-hover:text-orange-500" />
+                <span class="font-medium text-slate-700">Список мест</span>
+              </a>
+              <a href="#about-region" class="flex items-center gap-3 p-4 bg-white rounded-2xl border border-slate-100 hover:border-orange-200 transition-all group">
+                <Info size={18} className="text-slate-400 group-hover:text-orange-500" />
+                <span class="font-medium text-slate-700">FAQ региона</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAQ Region Section (Full Width Bottom) -->
+    <style>
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #e2e8f0;
+        border-radius: 10px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #cbd5e1;
+      }
+    </style>
+    <section id="about-region" class="mt-16 border-t border-slate-100 pt-20 pb-24 bg-white relative overflow-hidden">
+      <!-- Decorative background elements -->
+      <div class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-[400px] h-[400px] bg-orange-50/40 rounded-full blur-[100px] opacity-60"></div>
+      <div class="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-blue-50/40 rounded-full blur-[100px] opacity-60"></div>
+
+      <div class="container-custom relative">
+        <div class="flex flex-col lg:flex-row gap-12 items-start">
+          <div class="lg:w-1/3">
+            <div class="sticky top-28">
+              <div class="inline-flex items-center justify-center w-16 h-16 bg-orange-50 rounded-2xl mb-6 text-orange-500 shadow-sm shadow-orange-200/50">
+                <Info size={32} />
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-6 leading-tight">
+                Частые вопросы <br/>
+                <span class="text-orange-600 inline-block mt-1 relative">
+                  о регионе {region.data.title}
+                  <div class="absolute -bottom-1 left-0 w-full h-1.5 bg-orange-100/50 rounded-full -z-10"></div>
+                </span>
+              </h2>
+              <div class="h-1 w-20 bg-orange-500 rounded-full mb-6"></div>
+              <p class="text-lg text-slate-500 leading-relaxed max-w-sm">
+                Самая важная информация для планирования вашей поездки и успешной рыбалки.
+              </p>
+            </div>
+          </div>
+          
+          <div class="lg:w-2/3">
+            {region.id === 'tyumen' && (
+              <div class="space-y-6">
+                {[
+                  {
+                    category: 'Общая информация',
+                    icon: Anchor,
+                    question: 'Чем уникальна рыбалка в Тюменской области?',
+                    answer: 'Тюменская область — это уникальный регион, где бескрайние сибирские просторы встречаются с богатыми водными ресурсами. Рыбалка здесь — не просто хобби, а часть культурного кода. Благодаря развитой сети рек бассейна Оби и тысячам озер, регион привлекает как любителей спокойной поплавочной ловли, так и профессиональных спиннингистов.'
+                  },
+                  {
+                    category: 'Водные ресурсы',
+                    icon: Navigation,
+                    question: 'Какие реки самые популярные для ловли?',
+                    answer: `
+                      В регионе три главные водные артерии:
+                      - **Река Тура**: сердце региона. Ловля щуки, окуня и чебака прямо в черте города и отличный судак за его пределами.
+                      - **Река Тобол**: славится глубокими ямами, где затаились трофейные сомы и налимы.
+                      - **Река Иртыш**: могучая река на севере, дарующая богатый улов белой рыбы и хищника.
+                    `
+                  },
+                  {
+                    category: 'Ихтиофауна',
+                    icon: Fish,
+                    question: 'Какую рыбу можно поймать в Тюмени?',
+                    answer: 'В водоемах обитает более 30 видов рыб. Хищники: Щука, Окунь, Судак, Налим. Мирная рыба: Золотой и серебряный карась, Лещ, Линь, Плотва (чебак).'
+                  },
+                  {
+                    category: 'Советы и сезоны',
+                    icon: Info,
+                    question: 'Когда лучше ехать на рыбалку и что брать с собой?',
+                    answer: 'Летний сезон начинается в мае после паводка. Пик на щуку — июнь и сентябрь. Зимой популярны Андреевские озера. Из снастей: спиннинги 10-30г для рек и обычные маховые удочки для озер.'
+                  }
+                ].map((faq) => (
+                  <div class="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
+                    <div class="p-8">
+                      <div class="flex items-center gap-3 mb-4">
+                        <span class="text-[10px] font-bold text-orange-500 uppercase tracking-widest bg-orange-50 px-3 py-1 rounded-full">
+                          {faq.category}
+                        </span>
+                      </div>
+                      <h3 class="text-xl font-bold text-slate-900 mb-4 group-hover:text-orange-600 transition-colors flex items-center gap-3">
+                        {faq.question}
+                      </h3>
+                      <div class="text-slate-600 leading-relaxed space-y-2 whitespace-pre-line">
+                        {faq.answer}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                <div class="bg-slate-50 rounded-2xl p-8 text-center border border-dashed border-slate-200 mt-8">
+                  <p class="text-slate-500 font-medium italic">
+                    "Важно: Помните о правилах рыболовства и берегите природу. Чистые берега — залог хорошего улова в будущем."
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {region.id !== 'tyumen' && (
+              <div class="bg-slate-50 rounded-[3rem] p-12 md:p-16 text-center border border-slate-100 shadow-inner">
+                <div class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm text-slate-300">
+                  <Search size={32} />
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">FAQ наполняется</h3>
+                <p class="text-slate-500 text-lg leading-relaxed max-w-md mx-auto">
+                  Мы собираем самые частые вопросы и ответы для региона <span class="text-orange-600 font-bold">{region.data.title}</span>. 
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import Swiper from 'swiper';
+  import { Navigation, Autoplay, Pagination } from 'swiper/modules';
+  import 'swiper/css';
+  import 'swiper/css/navigation';
+  import 'swiper/css/pagination';
+
+  function initSwiper() {
+    new Swiper('.regional-fish-swiper', {
+      modules: [Navigation, Autoplay],
+      slidesPerView: 2,
+      spaceBetween: 20,
+      loop: true,
+      autoplay: {
+        delay: 3000,
+        disableOnInteraction: false,
+      },
+      navigation: {
+        nextEl: '.fish-next',
+        prevEl: '.fish-prev',
+      },
+      breakpoints: {
+        640: {
+          slidesPerView: 3,
+        },
+        1024: {
+          slidesPerView: 4,
+        },
+      },
+    });
+
+    new Swiper('.regional-tackle-swiper', {
+      modules: [Navigation, Autoplay],
+      slidesPerView: 2,
+      spaceBetween: 20,
+      loop: true,
+      autoplay: {
+        delay: 3500,
+        disableOnInteraction: false,
+      },
+      navigation: {
+        nextEl: '.tackle-next',
+        prevEl: '.tackle-prev',
+      },
+      breakpoints: {
+        640: {
+          slidesPerView: 3,
+        },
+        1024: {
+          slidesPerView: 4,
+        },
+      },
+    });
+
+    new Swiper('.regional-reports-swiper', {
+      modules: [Navigation, Autoplay],
+      slidesPerView: 1,
+      spaceBetween: 20,
+      loop: document.querySelectorAll('.regional-reports-swiper .swiper-slide').length > 3,
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false,
+      },
+      navigation: {
+        nextEl: '.reports-next',
+        prevEl: '.reports-prev',
+      },
+      breakpoints: {
+        640: {
+          slidesPerView: 2,
+        },
+        1024: {
+          slidesPerView: 3,
+        },
+      },
+    });
+  }
+
+  // Запуск при первой загрузке
+  initSwiper();
+
+  function initFilters() {
+    const fishBtns = document.querySelectorAll('.fish-filter-btn');
+    const tackleBtns = document.querySelectorAll('.tackle-filter-btn');
+
+    fishBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fish = btn.getAttribute('data-fish');
+        window.dispatchEvent(new CustomEvent('filter-locations', {
+          detail: { fish, tackle: '', category: 'Все категории', search: '', region: 'fixed' }
+        }));
+        // Scroll to map
+        document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    tackleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tackle = btn.getAttribute('data-tackle');
+        window.dispatchEvent(new CustomEvent('filter-locations', {
+          detail: { fish: '', tackle, category: 'Все категории', search: '', region: 'fixed' }
+        }));
+        // Scroll to map
+        document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  }
+
+  initFilters();
+
+  // Перезапуск при навигации View Transitions
+  document.addEventListener('astro:after-swap', () => {
+    initSwiper();
+    initFilters();
+  });
+</script>

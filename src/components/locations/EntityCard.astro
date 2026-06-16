@@ -1,0 +1,31 @@
+---
+interface Props {
+  title: string;
+  image: string;
+  slug?: string;
+  type: 'fish' | 'tackle';
+}
+
+const { title, image, slug = "#", type } = Astro.props;
+---
+
+<a 
+  href={slug}
+  class="group relative flex flex-col items-center justify-end aspect-square overflow-hidden rounded-2xl border border-slate-200/60 bg-white transition-all hover:shadow-xl hover:border-orange-500/20 filter-trigger"
+  data-filter-type={type}
+  data-filter-value={title}
+>
+  <img 
+    src={image} 
+    alt={title} 
+    class="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-110"
+  />
+  
+  <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
+  
+  <div class="relative z-10 p-3 w-full text-center">
+    <span class="text-xs sm:text-sm font-bold text-white group-hover:text-orange-300 transition-colors drop-shadow-md">
+      {title}
+    </span>
+  </div>
+</a>

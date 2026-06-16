@@ -1,0 +1,110 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+import {
+  MapPin,
+  ShoppingBag,
+  ArrowLeft,
+  Send,
+} from 'lucide-react';
+
+export async function getStaticPaths() {
+  const items = await getCollection('market');
+  return items.map((item) => ({
+    params: { slug: item.id },
+    props: { item },
+  }));
+}
+
+const { item } = Astro.props;
+const { Content } = await render(item);
+---
+
+<Layout title={`${item.data.title} — Барахолка Campfish`}>
+  <div class="pt-32 pb-20 bg-slate-50 min-h-screen">
+    <div class="container-custom">
+      <a
+        href="/market"
+        class="inline-flex items-center gap-2 text-slate-500 hover:text-orange-500 transition-colors mb-8 font-semibold"
+      >
+        <ArrowLeft size={20} />
+        Назад к объявлениям
+      </a>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <!-- Image Column -->
+        <div class="lg:col-span-7">
+          <div
+            class="bg-white p-4 rounded-[2rem] border border-slate-200/60 shadow-sm"
+          >
+            <div class="aspect-video rounded-2xl overflow-hidden bg-slate-100">
+              {
+                item.data.image ? (
+                  <img
+                    src={item.data.image}
+                    alt={item.data.title}
+                    class="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div class="w-full h-full flex items-center justify-center text-slate-300">
+                    <ShoppingBag size={100} strokeWidth={1} />
+                  </div>
+                )
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Column -->
+        <div class="lg:col-span-5">
+          <div
+            class="bg-white p-8 rounded-[2rem] border border-slate-200/60 shadow-sm sticky top-32"
+          >
+            <div class="flex items-center gap-2 mb-4">
+              <span
+                class="bg-orange-100 text-orange-600 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full"
+              >
+                {item.data.category}
+              </span>
+              <div class="flex items-center gap-1 text-slate-400 text-sm">
+                <MapPin size={14} />
+                {item.data.city}
+              </div>
+            </div>
+
+            <h1 class="text-3xl font-bold text-slate-900 mb-4 leading-tight">
+              {item.data.title}
+            </h1>
+
+            <div class="text-4xl font-black text-slate-900 mb-8">
+              {item.data.price.toLocaleString('ru-RU')}
+              <span class="text-2xl font-normal text-slate-400">₽</span>
+            </div>
+
+            <div
+              class="prose prose-slate max-w-none mb-10 text-slate-600 leading-relaxed"
+            >
+              <Content />
+            </div>
+
+            <div class="space-y-4">
+              <a
+                href={`https://t.me/${item.data.contact.replace('@', '')}`}
+                target="_blank"
+                class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-8 rounded-2xl transition-all shadow-lg shadow-orange-500/20 flex items-center justify-center gap-3"
+              >
+                <Send size={20} />
+                Написать продавцу
+              </a>
+              <div class="text-center">
+                <span class="text-xs text-slate-400"
+                  >Упомяните, что нашли объявление на <b>Campfish</b></span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
