@@ -4,16 +4,11 @@ import Hero from '../components/home/Hero.astro';
 import RegionSelector from '../components/home/RegionSelector';
 import EventStories from '../components/home/EventStories.astro';
 import MarketSection from '../components/home/MarketSection.astro';
-import LocationCard from '../components/shared/LocationCard.astro';
 import ReportCard from '../components/shared/ReportCard.astro';
 import { getCollection } from 'astro:content';
-import { MessageSquare, ChevronRight } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 
 const regions = await getCollection('regions');
-
-const waterCategories = ['Река', 'Озеро', 'Пруд'];
-
-const featuredLocations = await getCollection('locations');
 
 const latestReports = await getCollection('reports');
 
@@ -28,99 +23,6 @@ const reportsToShow = latestReports.slice(0, 4);
   <MarketSection />
 
   <RegionSelector regions={regions} client:load />
-
-  <!-- Featured Locations -->
-  <section class="py-20 bg-slate-50" id="locations-section">
-    <div class="container-custom">
-      <div class="flex justify-between items-end mb-10">
-        <div>
-          <h2 class="text-3xl font-bold text-slate-900 mb-2">
-            Популярные локации
-          </h2>
-          <p class="text-slate-600" id="locations-subtitle">Лучшие места по мнению нашего сообщества</p>
-        </div>
-        <a
-          href="/tyumen/locations"
-          id="all-locations-link"
-          class="hidden md:flex items-center gap-1 text-orange-500 font-semibold hover:text-orange-600 transition-colors"
-        >
-          Все места <ChevronRight size={20} />
-        </a>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" id="locations-grid">
-        {
-          featuredLocations.map((location) => (
-            <LocationCard
-              title={location.data.title}
-              description={location.data.description}
-              image={location.data.image}
-              category={location.data.category}
-              rating={location.data.rating}
-              slug={location.id.split('/')[1]}
-              id={location.id}
-              region={location.data.region}
-              layout={waterCategories.includes(location.data.category) ? 'fishing' : 'tourism'}
-            />
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <script>
-    function filterByRegion() {
-      const selectedRegion = localStorage.getItem('selectedRegion') || 'tyumen';
-      const locations = document.querySelectorAll('#locations-grid > *');
-      const subtitle = document.getElementById('locations-subtitle');
-      const allLocationsLink = document.getElementById('all-locations-link') as HTMLAnchorElement;
-      
-      let visibleCount = 0;
-      locations.forEach((loc) => {
-        if (loc instanceof HTMLElement) {
-          if (loc.dataset.region === selectedRegion) {
-            loc.style.display = 'block';
-            visibleCount++;
-          } else {
-            loc.style.display = 'none';
-          }
-        }
-      });
-
-      if (allLocationsLink) {
-        allLocationsLink.href = `/${selectedRegion}`;
-      }
-
-      if (subtitle) {
-        const regionNames: Record<string, string> = {
-          'tyumen': 'Тюменской области',
-          'sverdlovsk': 'Свердловской области',
-          'kurgan': 'Курганской области',
-          'moscow': 'Московской области',
-          'samara': 'Самарской области',
-          'tatarstan': 'Республике Татарстан',
-          'novosibirsk': 'Новосибирской области'
-        };
-        const regionName = regionNames[selectedRegion] || 'выбранном регионе';
-        subtitle.textContent = visibleCount > 0 
-          ? `Лучшие места в ${regionName}` 
-          : `В ${regionName} пока нет популярных локаций`;
-      }
-    }
-
-    // Run on load
-    filterByRegion();
-
-    // Также запускаем при загрузке страницы, на случай если мы вернулись с другой страницы
-    document.addEventListener('astro:page-load', filterByRegion);
-
-    // Listen for storage changes (if needed) or custom events
-    window.addEventListener('storage', filterByRegion);
-    
-    // Add custom event listener for smoother client-side updates
-    window.addEventListener('regionChanged', filterByRegion);
-  </script>
-
 
   <!-- Reports Section -->
   <section class="py-20 bg-slate-50">

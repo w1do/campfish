@@ -1,0 +1,118 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Map from '../components/shared/Map';
+import { getCollection } from 'astro:content';
+import { 
+  ChevronRight, 
+  MapPin,
+  Info
+} from 'lucide-react';
+
+const { pathname } = Astro.url;
+console.log('Current pathname:', pathname);
+
+const allLocations = await getCollection('locations');
+
+// Подготовка данных для карты
+const waterCategories = ['Река', 'Озеро', 'Пруд', 'Водохранилище'];
+
+const mapLocations = allLocations
+  .filter((l) => l.data.coordinates)
+  .map((l) => ({
+    id: l.id,
+    title: l.data.title,
+    lat: l.data.coordinates!.lat,
+    lng: l.data.coordinates!.lng,
+    image: l.data.image,
+    category: l.data.category,
+    fish: l.data.fish || [],
+    region: l.data.region,
+    tackle: l.data.tackle || [],
+    water: l.data.water || [],
+    layout: waterCategories.includes(l.data.category) ? 'fishing' : 'tourism',
+    description: l.data.description,
+  }));
+
+console.log('Map Locations found:', mapLocations.length);
+
+const regions = await getCollection('regions');
+const regionMap = Object.fromEntries(regions.map(r => [r.data.id, r.data.title]));
+
+---
+
+<Layout title="Карта всех рыболовных мест | Campfish" description="Интерактивная карта всех рыболовных локаций и туристических маршрутов. Найдите лучшее место для рыбалки в любом регионе.">
+  <div class="fixed inset-0 z-0 bg-slate-900">
+     <Map 
+      client:only="react" 
+      locations={mapLocations} 
+      className="h-full w-full"
+      zoom={5}
+      center={[55.7558, 37.6173]}
+    />
+  </div>
+
+  <div class="relative h-screen w-full overflow-hidden pointer-events-none">
+    <!-- Top Overlay (Header-like) -->
+    <div class="absolute top-24 left-0 right-0 z-[1000]">
+      <div class="container-custom">
+        <div class="bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl border border-slate-700/50 inline-block pointer-events-auto shadow-2xl">
+          <nav class="flex items-center gap-2 text-slate-400 text-sm mb-3">
+            <a href="/" class="hover:text-white transition-colors">Главная</a>
+            <ChevronRight size={14} />
+            <span class="text-orange-500">Карта всех мест</span>
+          </nav>
+          
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white shadow-lg shadow-orange-500/20">
+              <MapPin size={20} />
+            </div>
+            <h1 class="text-2xl font-bold text-white">
+              Карта <span class="text-orange-500">всех мест</span>
+            </h1>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Legend/Overlay -->
+    <div class="absolute bottom-10 left-10 z-[1000] hidden md:block pointer-events-auto">
+      <div class="bg-slate-900/90 backdrop-blur-md p-6 rounded-2xl shadow-2xl border border-slate-700 w-80">
+        <h3 class="font-bold text-white mb-6 flex items-center gap-3 text-lg">
+          <Info size={20} class="text-orange-500" />
+          Легенда карты
+        </h3>
+        <div class="space-y-4 text-slate-200">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white rounded-xl shadow-lg border-2 border-orange-500 flex items-center justify-center shrink-0">
+              <div class="text-orange-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.94 0 1.89.44 2.83 1.33 1.88 1.78 3.77 1.78 5.66 0 .95-.89 1.9-1.33 2.84-1.33 1.89 0 3.77.89 5.67 2.67V3.33C21.6 1.56 19.7 0 17.83 0c-.94 0-1.89.44-2.83 1.33-1.88 1.78-3.77 1.78-5.66 0C8.4.44 7.45 0 6.5 0 4.6 0 2.72 1.56.83 3.33V14.67C2.73 12.89 4.61 12 6.5 12Z"/><path d="M18 11V5"/><path d="M11 11V5"/><path d="M15 11v-1"/><path d="M8 11v-1"/></svg>
+              </div>
+            </div>
+            <span class="font-semibold">Рыболовные места</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white rounded-xl shadow-lg border-2 border-green-500 flex items-center justify-center shrink-0">
+              <div class="text-green-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+              </div>
+            </div>
+            <span class="font-semibold">Туристические маршруты</span>
+          </div>
+        </div>
+        <div class="mt-6 pt-5 border-t border-slate-700">
+          <p class="text-sm text-slate-400 italic leading-relaxed">
+            Нажмите на маркер, чтобы увидеть информацию и перейти к деталям.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  /* Стили для того, чтобы карта занимала оставшееся пространство */
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+</style>
