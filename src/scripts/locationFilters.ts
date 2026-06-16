@@ -38,9 +38,11 @@ export function initFilters() {
   const urlParams = new URLSearchParams(window.location.search);
   const waterParam = urlParams.get('water');
   if (waterParam) {
-    currentFilters.water = waterParam;
+    currentFilters.water = waterParam.toLowerCase();
   }
 
+  // Initial apply will be called after function definitions
+  
   function applyFilters() {
     let visibleCount = 0;
     let activeLayouts = new Set<string>();
@@ -74,7 +76,7 @@ export function initFilters() {
         tackle.includes(currentFilters.tackle);
 
       const matchesWater = currentFilters.water === '' ||
-        water.includes(currentFilters.water);
+        water.some(w => w.toLowerCase() === currentFilters.water.toLowerCase());
 
       if (matchesSearch && matchesCategory && matchesRegion && matchesFish && matchesTackle && matchesWater) {
         (c.parentElement as HTMLElement).style.display = 'block';
@@ -112,7 +114,7 @@ export function initFilters() {
     }
 
     updateUI(visibleCount);
-    window.dispatchEvent(new CustomEvent('filter-locations', { detail: currentFilters }));
+    window.dispatchEvent(new CustomEvent('filter-locations', { detail: { ...currentFilters } }));
   }
 
   function updateUI(visibleCount: number) {
@@ -233,7 +235,7 @@ export function initFilters() {
         pagination?.classList.remove('flex');
         
         window.dispatchEvent(new Event('resize'));
-        window.dispatchEvent(new CustomEvent('filter-locations', { detail: currentFilters }));
+        window.dispatchEvent(new CustomEvent('filter-locations', { detail: { ...currentFilters } }));
       }
     });
   });
@@ -242,4 +244,7 @@ export function initFilters() {
     currentFilters.region = event.detail;
     applyFilters();
   });
+
+  // Apply filters initially (e.g., from URL params)
+  applyFilters();
 }

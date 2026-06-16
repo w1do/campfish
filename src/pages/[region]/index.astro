@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import LocationCard from '../../components/shared/LocationCard.astro';
+import LocationTypeGrid from '../../components/locations/LocationTypeGrid.astro';
 import ReportCard from '../../components/shared/ReportCard.astro';
 import Map from '../../components/shared/Map';
 import AiAssistant from '../../components/shared/AiAssistant';
@@ -40,8 +41,9 @@ const mapLocations = regionalLocations
     lng: loc.data.coordinates!.lng,
     image: loc.data.image,
     category: loc.data.category,
-    fish: loc.data.fish,
-    tackle: loc.data.tackle,
+    fish: loc.data.fish || [],
+    tackle: loc.data.tackle || [],
+    water: loc.data.water || [],
     description: loc.data.description,
     region: loc.data.region,
   }));
@@ -206,6 +208,8 @@ const waterCategories = ['Река', 'Озеро', 'Пруд'];
             ))}
           </div>
         </section>
+
+        <LocationTypeGrid regionId={region.id} />
 
         <!-- Fish Section -->
         <section class="mb-20 overflow-hidden">
@@ -608,30 +612,73 @@ const waterCategories = ['Река', 'Озеро', 'Пруд'];
   function initFilters() {
     const fishBtns = document.querySelectorAll('.fish-filter-btn');
     const tackleBtns = document.querySelectorAll('.tackle-filter-btn');
+    const genericTriggers = document.querySelectorAll('.filter-trigger');
+
+    let activeFilters = {
+      fish: '',
+      tackle: '',
+      water: '',
+      category: 'Все категории',
+      search: '',
+      region: 'fixed'
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const waterParam = urlParams.get('water');
+    if (waterParam) {
+      activeFilters.water = waterParam.toLowerCase();
+    }
+
+    function applyFilters(shouldScroll = true) {
+      // Create a copy of filters for the event
+      const eventDetail = { ...activeFilters };
+      
+      window.dispatchEvent(new CustomEvent('filter-locations', {
+        detail: eventDetail
+      }));
+      // Scroll to map
+      if (shouldScroll) {
+        document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
 
     fishBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        const fish = btn.getAttribute('data-fish');
-        window.dispatchEvent(new CustomEvent('filter-locations', {
-          detail: { fish, tackle: '', category: 'Все категории', search: '', region: 'fixed' }
-        }));
-        // Scroll to map
-        document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' });
+        const fish = btn.getAttribute('data-fish') || '';
+        activeFilters.fish = activeFilters.fish === fish ? '' : fish;
+        applyFilters();
       });
     });
 
     tackleBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        const tackle = btn.getAttribute('data-tackle');
-        window.dispatchEvent(new CustomEvent('filter-locations', {
-          detail: { fish: '', tackle, category: 'Все категории', search: '', region: 'fixed' }
-        }));
-        // Scroll to map
-        document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' });
+        const tackle = btn.getAttribute('data-tackle') || '';
+        activeFilters.tackle = activeFilters.tackle === tackle ? '' : tackle;
+        applyFilters();
       });
     });
+
+    genericTriggers.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const type = btn.getAttribute('data-filter-type');
+        const value = btn.getAttribute('data-filter-value') || '';
+        
+        if (type === 'water') {
+          e.preventDefault(); // Предотвращаем переход по ссылке
+          activeFilters.water = activeFilters.water === value ? '' : value;
+          applyFilters();
+        }
+      });
+    });
+
+    // Apply initial filters if any
+    if (activeFilters.fish || activeFilters.tackle || activeFilters.water) {
+      applyFilters(false);
+    }
   }
 
+  // Запуск при первой загрузке
+  initSwiper();
   initFilters();
 
   // Перезапуск при навигации View Transitions

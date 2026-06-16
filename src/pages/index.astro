@@ -2,7 +2,6 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/home/Hero.astro';
 import RegionSelector from '../components/home/RegionSelector';
-import LocationTypeSlider from '../components/home/LocationTypeSlider.astro';
 import EventStories from '../components/home/EventStories.astro';
 import MarketSection from '../components/home/MarketSection.astro';
 import LocationCard from '../components/shared/LocationCard.astro';
@@ -29,8 +28,6 @@ const reportsToShow = latestReports.slice(0, 4);
   <MarketSection />
 
   <RegionSelector regions={regions} client:load />
-
-  <LocationTypeSlider />
 
   <!-- Featured Locations -->
   <section class="py-20 bg-slate-50" id="locations-section">

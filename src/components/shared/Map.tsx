@@ -51,6 +51,7 @@ interface MapLocation {
   fish?: string[];
   region?: string;
   tackle?: string[];
+  water?: string[];
   description?: string;
 }
 
@@ -109,8 +110,11 @@ const Map: React.FC<MapProps> = ({
           
           const matchesTackle = filters.tackle === '' || 
             (loc.tackle && loc.tackle.includes(filters.tackle));
+          
+          const matchesWater = filters.water === undefined || filters.water === '' || 
+            (loc.water && loc.water.some((w: string) => w.toLowerCase() === filters.water.toLowerCase()));
 
-          return matchesSearch && matchesCategory && matchesRegion && matchesFish && matchesTackle;
+          return matchesSearch && matchesCategory && matchesRegion && matchesFish && matchesTackle && matchesWater;
         });
         setFilteredLocations(newFiltered);
       }

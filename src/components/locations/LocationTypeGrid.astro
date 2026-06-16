@@ -1,0 +1,56 @@
+---
+// src/components/locations/LocationTypeGrid.astro
+interface Props {
+  regionId?: string;
+}
+
+const { regionId } = Astro.props;
+
+const types = [
+  { id: 'river', name: 'Река', image: '/images/types-location/river.png', slug: 'река' },
+  { id: 'ozero', name: 'Озеро', image: '/images/types-location/ozero.png', slug: 'озеро' },
+  { id: 'star', name: 'Старица', image: '/images/types-location/star.png', slug: 'старица' },
+  { id: 'prud', name: 'Пруд', image: '/images/types-location/prud.png', slug: 'пруд' },
+];
+
+const getUrl = (slug: string) => {
+  // Мы убрали ссылки, теперь это кнопки. 
+  // Но если нам все же нужно куда-то перенаправлять в будущем, логика остается здесь.
+  if (regionId) {
+    return `/${regionId}/locations?water=${encodeURIComponent(slug)}`;
+  }
+  return `/locations?water=${encodeURIComponent(slug)}`;
+};
+---
+
+<section class="mb-20">
+  <div class="mb-8">
+    <h2 class="text-3xl font-bold text-slate-900 mb-2">
+      Выберите место для рыбалки или похода
+    </h2>
+    <p class="text-slate-600">
+      Удивительные места где вы сможете найти друзей для рыбалки и просто провести хорошо время
+    </p>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+    {
+      types.map((type) => (
+        <button 
+          class="group block relative aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 transition-all hover:border-orange-500 hover:shadow-lg filter-trigger"
+          data-filter-type="water"
+          data-filter-value={type.slug}
+        >
+          <img 
+            src={type.image} 
+            alt={type.name}
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3 text-left">
+            <h3 class="text-white font-bold text-sm md:text-base">{type.name}</h3>
+          </div>
+        </button>
+      ))
+    }
+  </div>
+</section>
