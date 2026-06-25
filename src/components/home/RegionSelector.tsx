@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Fish, ArrowRight } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Navigation, Pagination } from 'swiper/modules';
+import { Navigation, Pagination, Autoplay } from 'swiper/modules';
 
 // Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
+import 'swiper/css/autoplay';
 
 interface Region {
   id: string;
+  collection: string;
   data: {
-    id: string;
     title: string;
     pointsCount: number;
     mainFish: string[];
@@ -25,8 +26,19 @@ interface Props {
 
 export default function RegionSelector({ regions }: Props) {
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  // console.log('RegionSelector render - regions count:', regions?.length);
+  // if (regions && regions.length > 0) {
+  //   console.log('RegionSelector first region:', JSON.stringify(regions[0], null, 2));
+  // } else if (!regions) {
+  //   console.log('RegionSelector WARNING: regions prop is undefined/null');
+  // }
 
   useEffect(() => {
+    // console.log('RegionSelector useEffect - isClient set to true. Regions count:', regions?.length);
+    setIsClient(true);
+    if (typeof window === 'undefined') return;
     const saved = localStorage.getItem('selectedRegion');
     if (saved) {
       setSelectedRegion(saved);
@@ -35,6 +47,24 @@ export default function RegionSelector({ regions }: Props) {
       localStorage.setItem('selectedRegion', 'tyumen');
     }
   }, []);
+
+  if (!isClient) {
+    return (
+      <section className="py-20 bg-white">
+        <div className="container-custom">
+          <div className="mb-10">
+            <h2 className="text-3xl font-bold text-slate-900 mb-2">Выберите регион</h2>
+            <p className="text-slate-600">Загрузка регионов...</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-[220px] bg-slate-50 rounded-2xl animate-pulse border-2 border-slate-100"></div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const handleSelect = (id: string, e?: React.MouseEvent) => {
     setSelectedRegion(id);
@@ -47,7 +77,9 @@ export default function RegionSelector({ regions }: Props) {
     }
 
     // Генерируем пользовательское событие для мгновенного обновления без перезагрузки на главной
-    window.dispatchEvent(new CustomEvent('regionChanged'));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('regionChanged'));
+    }
   };
 
   return (
@@ -56,13 +88,20 @@ export default function RegionSelector({ regions }: Props) {
         <div className="mb-10">
           <h2 className="text-3xl font-bold text-slate-900 mb-2">Выберите регион</h2>
           <p className="text-slate-600">Показываем места и отчеты по выбранной области</p>
+          {(!regions || regions.length === 0) && (
+            <div className="p-8 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 text-center">
+              <p className="text-slate-500">Регионы не найдены. Пожалуйста, проверьте наличие файлов в коллекции regions.</p>
+            </div>
+          )}
         </div>
 
-        <div className="relative group/swiper">
-          <Swiper
-            modules={[Navigation, Pagination]}
+        {regions && regions.length > 0 && (
+          <div className="relative group/swiper">
+            <Swiper
+            modules={[Navigation, Pagination, Autoplay]}
             spaceBetween={24}
             slidesPerView={1}
+            autoplay={{ delay: 5000, disableOnInteraction: false }}
             pagination={{ clickable: true, dynamicBullets: true }}
             navigation={{
               nextEl: '.region-next',
@@ -79,11 +118,11 @@ export default function RegionSelector({ regions }: Props) {
             className="pb-12"
           >
             {regions.map((region) => (
-              <SwiperSlide key={region.data.id}>
+              <SwiperSlide key={region.id}>
                 <div
-                  onClick={() => handleSelect(region.data.id)}
+                  onClick={() => handleSelect(region.id)}
                   className={`group cursor-pointer rounded-2xl p-6 border-2 transition-all overflow-hidden relative flex flex-col justify-between min-h-[220px] h-full ${
-                    selectedRegion === region.data.id
+                    selectedRegion === region.id
                       ? 'border-orange-500 bg-orange-50/30'
                       : 'border-slate-100 hover:border-orange-200 bg-slate-50/50'
                   }`}
@@ -93,7 +132,7 @@ export default function RegionSelector({ regions }: Props) {
                       <h3 className="text-xl font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
                         {region.data.title}
                       </h3>
-                      {selectedRegion === region.data.id && (
+                      {selectedRegion === region.id && (
                         <span className="bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full">
                           Выбрано
                         </span>
@@ -121,7 +160,7 @@ export default function RegionSelector({ regions }: Props) {
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleSelect(region.data.id, e);
+                        handleSelect(region.id, e);
                       }}
                       className="watch-places-btn w-full py-3 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 flex items-center justify-center gap-2 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all group/btn"
                     >
@@ -147,6 +186,7 @@ export default function RegionSelector({ regions }: Props) {
             <ArrowRight size={20} />
           </button>
         </div>
+        )}
       </div>
     </section>
   );

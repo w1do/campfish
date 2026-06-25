@@ -1,52 +1,104 @@
-# Astro Starter Kit: Basics
+# 🎣 Campfish — Социальная сеть для рыболовов
 
-```sh
-npm create astro@latest -- --template basics
-```
+**Campfish** — это современная социальная сеть и информационный хаб для рыболовов и любителей активного отдыха. Проект объединяет каталог проверенных локаций, отчеты с реальным опытом, систему организации совместных выездов и площадку для обмена снаряжением.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## ✨ Основные возможности (Функционал проекта)
 
-## 📖 Документация проекта
+- **📍 Каталог рыбных мест**: Интерактивная карта и список локаций с фильтрацией по регионам, видам рыб и типам снастей. [Подробнее в SUMMARY.md](./SUMMARY.md)
+- **📝 Отчеты и сообщество**: Реальные отчеты о рыбалке с фотографиями, привязкой к локациям и обратной связью.
+- **🤝 События и клубы**: Организация соревнований, фестивалей и совместных выездов. Система платных региональных клубов.
+- **🛒 Барахолка**: Удобная площадка для продажи и обмена рыболовным снаряжением.
+- **❓ База знаний (FAQ)**: Ответы на частые вопросы и полезные советы для новичков.
 
-Для разработки проекта используйте основной навык Junie, который содержит все необходимые инструкции:
+---
 
-- [🛠 Инструкции по разработке (Astro Skill)](./.junie/skills/astro/SKILL.md)
+## 🛠 Технологический стек
 
-## 🚀 Project Structure
+- **Framework**: [Astro](https://astro.build/) (SSG/SSR)
+- **Styling**: Tailwind CSS 4
+- **UI Components**: Shadcn UI + Lucide Icons + Radix UI
+- **Interactive**: React (для сложных компонентов и фильтрации)
+- **Maps**: Leaflet.js
+- **Content**: Markdown (Astro Content Layer)
+- **State Management**: LocalStorage + React Hooks
 
-Inside of your Astro project, you'll see the following folders and files:
+---
+
+## 🔍 SEO и Контент
+
+Проект разработан с учетом строгих правил SEO-оптимизации:
+- Использование семантической верстки.
+- Динамические мета-теги для всех типов контента.
+- Региональные поддомены/пути для охвата локальных запросов.
+- Оптимизированные изображения и быстрая загрузка (Lighthouse 90+).
+
+Подробные инструкции по контенту:
+- [Гайд по Markdown SEO](./.junie/skills/astro/markdown-writer.md)
+- [Список ключевых слов](./keywords.txt)
+
+---
+
+## 🏗 Структура проекта
 
 ```text
 /
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+├── src/
+│   ├── components/       # UI компоненты (shared, react, astro)
+│   ├── content/          # База знаний (markdown коллекции)
+│   │   ├── locations/    # Рыболовные и туристические места
+│   │   ├── regions/      # Конфигурация регионов
+│   │   ├── reports/      # Отчеты пользователей
+│   │   └── ...
+│   ├── layouts/          # Основные шаблоны страниц
+│   ├── pages/            # Роутинг и страницы (в т.ч. региональные)
+│   └── scripts/          # Бизнес-логика и фильтрация
+├── public/               # Статические ресурсы (изображения)
+└── astro.config.mjs      # Конфигурация Astro
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+---
 
-## 🧞 Commands
+## 🚀 Быстрый старт
 
-All commands are run from the root of the project, from a terminal:
+1. **Установка зависимостей**:
+   ```sh
+   npm install
+   ```
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+2. **Запуск в режиме разработки**:
+   ```sh
+   npm run dev
+   ```
 
-## 👀 Want to learn more?
+3. **Сборка проекта**:
+   ```sh
+   npm run build
+   ```
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+---
+
+## 📖 Документация
+
+- [SUMMARY.md](./SUMMARY.md) — актуальное состояние проекта и история изменений.
+- [AGENTS.md](./AGENTS.md) — основные инструкции для ИИ-ассистентов.
+- [DESIGN.md](./DESIGN.md) — спецификация дизайна и UI-кит.
+
+---
+
+## Контакты
+
+> Разработал Денис Митрофанов
+
+**Сайт: [AI-инженер](https://w1do.ru)**
+
+**TG: [W1DO_DIGITAL](https://t.me/W1DO_DIGITAL)**
+
+**MAX: [Простите за MAX](https://max.ru/u/f9LHodD0cOKlpm9dqNIVXbxyaDeOEKzC4jizdf-1qeqNIOnm7yL9qs68d58)**
+
+**Мой канал: [YouTube](https://www.youtube.com/@w1do_digital)**
+
+### Для работодателей и нанимателей
+- Только удаленка
+- Внедрение AI / Разработка (Claude, Junie, Codex)
+
+---

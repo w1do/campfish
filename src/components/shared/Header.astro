@@ -1,8 +1,16 @@
 ---
-import { Search, User, Menu } from 'lucide-react';
+import { Search, User, Menu, MapPin, ChevronDown } from 'lucide-react';
 
 const { pathname } = Astro.url;
 const isHome = pathname === '/';
+
+const regions = [
+  "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Нижний Новгород",
+  "Казань", "Челябинск", "Омск", "Самара", "Ростов-на-Дону",
+  "Уфа", "Красноярск", "Воронеж", "Пермь", "Волгоград",
+  "Краснодар", "Саратов", "Тюмень", "Тольятти", "Ижевск",
+  "Барнаул", "Ульяновск", "Иркутск", "Хабаровск", "Махачкала"
+];
 
 const headerClass = isHome 
   ? "absolute top-0 w-full z-50 bg-transparent transition-all duration-300" 
@@ -19,33 +27,45 @@ const textWhite80Class = isHome ? "text-white/80" : "text-slate-600";
 >
   <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center py-4 md:py-6">
-      <!-- Logo -->
-      <div class="flex items-center gap-2">
-        <div
-          class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="lucide lucide-fish"
-            ><path d="M6.5 12c.94 0 1.89.1 2.78.3"></path><path
-              d="M18.5 12c-1.3 0-2.58-.33-3.75-1.12C13.25 9.8 11.43 9 9.5 9c-1.3 0-2.55.33-3.75 1.12C4.58 11.03 3.3 12 2 12c1.3 0 2.58.33 3.75 1.12C6.95 14.17 8.77 15 10.7 15c1.3 0 2.55-.33 3.75-1.12.87-.58 1.83-.88 2.8-.88"
-            ></path><path d="M16 8c3.13 0 6 1 6 4s-2.87 4-6 4"></path><path
-              d="M12 5c0 3 2 4 2 7s-2 4-2 7"></path><path
-              d="M2 12c0 3 2 4 2 7s-2 4-2 7"></path><path d="M22 12s-2-2-2-5"
-            ></path><path d="M22 12s-2 2-2 5"></path></svg
+      <!-- Logo & Region -->
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2">
+          <div
+            class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-fish"
+              ><path d="M6.5 12c.94 0 1.89.1 2.78.3"></path><path
+                d="M18.5 12c-1.3 0-2.58-.33-3.75-1.12C13.25 9.8 11.43 9 9.5 9c-1.3 0-2.55.33-3.75 1.12C4.58 11.03 3.3 12 2 12c1.3 0 2.58.33 3.75 1.12C6.95 14.17 8.77 15 10.7 15c1.3 0 2.55-.33 3.75-1.12.87-.58 1.83-.88 2.8-.88"
+              ></path><path d="M16 8c3.13 0 6 1 6 4s-2.87 4-6 4"></path><path
+                d="M12 5c0 3 2 4 2 7s-2 4-2 7"></path><path
+                d="M2 12c0 3 2 4 2 7s-2 4-2 7"></path><path d="M22 12s-2-2-2-5"
+              ></path><path d="M22 12s-2 2-2 5"></path></svg
+            >
+          </div>
+          <a href="/" class={`text-2xl font-bold ${textWhiteClass} tracking-tight`}
+            >Camp<span class="text-orange-500">fish</span></a
           >
         </div>
-        <span class={`text-2xl font-bold ${textWhiteClass} tracking-tight`}
-          >Camp<span class="text-orange-500">fish</span></span
+
+        <!-- Region Selector -->
+        <button
+          id="region-selector"
+          class={`hidden lg:flex items-center gap-1.5 text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors group`}
         >
+          <MapPin size={16} class="text-orange-500" />
+          <span id="selected-region">Москва</span>
+          <ChevronDown size={14} class="group-aria-expanded:rotate-180 transition-transform" />
+        </button>
       </div>
 
       <!-- Navigation -->
@@ -75,6 +95,11 @@ const textWhite80Class = isHome ? "text-white/80" : "text-slate-600";
           class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname === '/market' ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
           >Барахолка</a
         >
+        <a
+          href="/clubs"
+          class={`text-sm font-medium ${textWhite80Class} hover:text-orange-500 transition-colors ${pathname.startsWith('/clubs') ? "relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-full after:h-[2px] after:bg-orange-500" : ""}`}
+          >Клубы</a
+        >
       </nav>
 
       <!-- Actions -->
@@ -96,12 +121,112 @@ const textWhite80Class = isHome ? "text-white/80" : "text-slate-600";
       </div>
     </div>
   </div>
+
+  <!-- Region Dropdown -->
+  <div
+    id="region-dropdown"
+    class="absolute left-0 w-full bg-white border-t border-slate-100 shadow-xl overflow-hidden transition-all duration-300 max-h-0 opacity-0 pointer-events-none z-40"
+  >
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="grid grid-cols-5 gap-0">
+        {Array.from({ length: 5 }).map((_, colIndex) => (
+          <div class={`flex flex-col gap-2 ${colIndex < 4 ? 'border-r border-slate-100' : ''} ${colIndex > 0 ? 'pl-8' : ''} ${colIndex < 4 ? 'pr-8' : ''}`}>
+            {regions.slice(colIndex * 5, (colIndex + 1) * 5).map((region) => (
+              <button
+                class="text-left text-sm text-slate-600 hover:text-orange-500 transition-colors py-1 region-option"
+                data-region={region}
+              >
+                {region}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
 </header>
 
 <script>
   const header = document.getElementById('main-header');
+  const regionSelector = document.getElementById('region-selector');
+  const regionDropdown = document.getElementById('region-dropdown');
+  const selectedRegionText = document.getElementById('selected-region');
+  const regionOptions = document.querySelectorAll('.region-option');
+
+  // Region Toggle
+  regionSelector?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isExpanded = regionSelector.getAttribute('aria-expanded') === 'true';
+    regionSelector.setAttribute('aria-expanded', (!isExpanded).toString());
+    
+    if (!isExpanded) {
+      regionDropdown?.classList.remove('max-h-0', 'opacity-0', 'pointer-events-none');
+      regionDropdown?.classList.add('max-h-[500px]', 'opacity-100', 'pointer-events-auto');
+      // If we are at the top on home page, make header white when dropdown is open
+      if (isHome && window.scrollY <= 50) {
+        header?.classList.add('bg-white', 'shadow-sm');
+        header?.classList.remove('bg-transparent');
+      }
+    } else {
+      regionDropdown?.classList.add('max-h-0', 'opacity-0', 'pointer-events-none');
+      regionDropdown?.classList.remove('max-h-[500px]', 'opacity-100', 'pointer-events-auto');
+      // Restore transparency if at top
+      if (isHome && window.scrollY <= 50) {
+        header?.classList.remove('bg-white', 'shadow-sm');
+        header?.classList.add('bg-transparent');
+      }
+    }
+  });
+
+  // Region Selection
+  regionOptions.forEach(option => {
+    option.addEventListener('click', () => {
+      const region = (option as HTMLElement).dataset.region;
+      if (region && selectedRegionText) {
+        selectedRegionText.textContent = region;
+        // Close dropdown
+        regionSelector?.setAttribute('aria-expanded', 'false');
+        regionDropdown?.classList.add('max-h-0', 'opacity-0', 'pointer-events-none');
+        regionDropdown?.classList.remove('max-h-[500px]', 'opacity-100', 'pointer-events-auto');
+        
+        // Optional: save to local storage or redirect
+        localStorage.setItem('selected-region', region);
+
+        // Restore header state if at top
+        if (isHome && window.scrollY <= 50) {
+          header?.classList.remove('bg-white', 'shadow-sm');
+          header?.classList.add('bg-transparent');
+        }
+      }
+    });
+  });
+
+  // Initialize from storage
+  const savedRegion = localStorage.getItem('selected-region');
+  if (savedRegion && selectedRegionText) {
+    selectedRegionText.textContent = savedRegion;
+  }
+
+  // Close on outside click
+  document.addEventListener('click', (e) => {
+    if (!regionSelector?.contains(e.target as Node) && !regionDropdown?.contains(e.target as Node)) {
+      const isExpanded = regionSelector?.getAttribute('aria-expanded') === 'true';
+      if (isExpanded) {
+        regionSelector?.setAttribute('aria-expanded', 'false');
+        regionDropdown?.classList.add('max-h-0', 'opacity-0', 'pointer-events-none');
+        regionDropdown?.classList.remove('max-h-[500px]', 'opacity-100', 'pointer-events-auto');
+        
+        // Restore header state if at top
+        if (isHome && window.scrollY <= 50) {
+          header?.classList.remove('bg-white', 'shadow-sm');
+          header?.classList.add('bg-transparent');
+        }
+      }
+    }
+  });
+
   const isHome = header?.dataset.isHome === 'true';
-  const links = header?.querySelectorAll('nav a, .flex.items-center.gap-4 button, .text-2xl.font-bold');
+  const links = header?.querySelectorAll('nav a, .flex.items-center.gap-4 button, .text-2xl.font-bold, #region-selector');
   
   if (isHome) {
     window.addEventListener('scroll', () => {

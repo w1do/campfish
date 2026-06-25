@@ -1,0 +1,185 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, getEntry } from 'astro:content';
+import { Users, FileText, Lock, Calendar, MessageSquare, MapPin } from 'lucide-react';
+
+export async function getStaticPaths() {
+  const clubs = await getCollection('clubs');
+  return clubs.map((club) => ({
+    params: { id: club.id },
+    props: { club },
+  }));
+}
+
+const { club } = Astro.props;
+const { title, description, image, membersCount, postsCount, price, topics } = club.data;
+
+const posts = await getCollection('club-posts', ({ data }) => {
+  return data.clubId === club.id;
+});
+
+const sortedPosts = posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<Layout title={`${title} - Campfish Clubs`}>
+  <main class="bg-slate-50 min-h-screen pt-32 pb-20">
+    <div class="container mx-auto px-4">
+      <!-- Header Section -->
+      <div class="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 mb-12">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 items-center">
+          <div class="lg:col-span-1">
+            <img src={image} alt={title} class="w-full aspect-square object-cover rounded-3xl shadow-xl shadow-slate-200" />
+          </div>
+          <div class="lg:col-span-2">
+            <div class="flex flex-wrap gap-2 mb-6">
+              {topics.map(topic => (
+                <span class="px-4 py-1.5 bg-orange-50 text-orange-600 rounded-full text-sm font-bold">
+                  #{topic}
+                </span>
+              ))}
+            </div>
+            <h1 class="text-4xl md:text-6xl font-black text-slate-900 mb-6 leading-tight">{title}</h1>
+            <p class="text-xl text-slate-500 mb-8 leading-relaxed">
+              {description}
+            </p>
+            
+            <div class="flex flex-wrap gap-8 items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-orange-600">
+                  <Users size={24} />
+                </div>
+                <div>
+                  <div class="text-xl font-bold text-slate-900">{membersCount}</div>
+                  <div class="text-sm text-slate-400">Участников</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-orange-600">
+                  <FileText size={24} />
+                </div>
+                <div>
+                  <div class="text-xl font-bold text-slate-900">{postsCount}</div>
+                  <div class="text-sm text-slate-400">Публикаций</div>
+                </div>
+              </div>
+              
+              <button class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-5 px-10 rounded-2xl transition-all shadow-lg shadow-orange-200 text-lg ml-auto">
+                Вступить за {price} ₽/мес
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <!-- Main Content (Posts) -->
+        <div class="lg:col-span-2 space-y-8">
+          <h2 class="text-3xl font-bold text-slate-900 flex items-center gap-3">
+            <MessageSquare size={32} class="text-orange-600" />
+            Лента клуба
+          </h2>
+
+          <div class="space-y-6">
+            {sortedPosts.map(post => (
+              <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 group">
+                <div class="flex justify-between items-start mb-6">
+                  <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
+                      <Users size={20} />
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-slate-900">{post.data.author}</h4>
+                      <div class="text-sm text-slate-400 flex items-center gap-1">
+                        <Calendar size={14} />
+                        {post.data.date.toLocaleDateString('ru-RU')}
+                      </div>
+                    </div>
+                  </div>
+                  {post.data.isPrivate && (
+                    <div class="flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-white rounded-full text-[10px] font-black uppercase tracking-tighter">
+                      <Lock size={10} />
+                      Only Members
+                    </div>
+                  )}
+                </div>
+
+                <h3 class="text-2xl font-bold text-slate-900 mb-4 group-hover:text-orange-600 transition-colors">
+                  {post.data.title}
+                </h3>
+
+                {post.data.image && (
+                  <div class="mb-6 relative rounded-2xl overflow-hidden aspect-video">
+                    <img src={post.data.image} alt={post.data.title} class="w-full h-full object-cover filter blur-md opacity-50" />
+                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/60 text-white p-6 text-center backdrop-blur-sm">
+                      <Lock size={48} class="mb-4 text-orange-500" />
+                      <h4 class="text-xl font-bold mb-2">Контент защищен</h4>
+                      <p class="text-slate-300 text-sm max-w-xs">
+                        Этот пост доступен только участникам клуба. Вступите в клуб, чтобы увидеть полный отчет.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div class="flex items-center justify-between">
+                  <div class="flex gap-4">
+                    <button class="text-slate-400 hover:text-orange-600 transition-colors flex items-center gap-1.5">
+                      <MessageSquare size={18} />
+                      <span class="text-sm font-bold">12 комментариев</span>
+                    </button>
+                  </div>
+                  <button class="text-orange-600 font-bold hover:underline">Подробнее</button>
+                </div>
+              </div>
+            ))}
+
+            {sortedPosts.length === 0 && (
+              <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-200 text-slate-500">
+                Здесь пока нет публикаций.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-8">
+          <div class="bg-slate-900 rounded-3xl p-8 text-white">
+            <h3 class="text-xl font-bold mb-6">Преимущества клуба</h3>
+            <div class="space-y-6">
+              <div class="flex gap-4">
+                <div class="w-10 h-10 bg-orange-600 rounded-xl flex-shrink-0 flex items-center justify-center">
+                  <MapPin size={20} />
+                </div>
+                <div>
+                  <h4 class="font-bold mb-1">Секретные точки</h4>
+                  <p class="text-slate-400 text-sm">Точные координаты и карты проезда к уловистым местам.</p>
+                </div>
+              </div>
+              <div class="flex gap-4">
+                <div class="w-10 h-10 bg-orange-600 rounded-xl flex-shrink-0 flex items-center justify-center">
+                  <Lock size={20} />
+                </div>
+                <div>
+                  <h4 class="font-bold mb-1">Закрытые отчеты</h4>
+                  <p class="text-slate-400 text-sm">Узнавайте первыми, на что и где клюет прямо сейчас.</p>
+                </div>
+              </div>
+              <div class="flex gap-4">
+                <div class="w-10 h-10 bg-orange-600 rounded-xl flex-shrink-0 flex items-center justify-center">
+                  <Users size={20} />
+                </div>
+                <div>
+                  <h4 class="font-bold mb-1">Сообщество</h4>
+                  <p class="text-slate-400 text-sm">Находите надежных напарников для выезда на природу.</p>
+                </div>
+              </div>
+            </div>
+            
+            <button class="w-full mt-8 py-4 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-orange-900/20">
+              Вступить за {price} ₽/мес
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</Layout>

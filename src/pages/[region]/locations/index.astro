@@ -17,14 +17,14 @@ import {
 export async function getStaticPaths() {
   const regions = await getCollection('regions');
   return regions.map(region => ({
-    params: { region: region.data.id },
+    params: { region: region.id },
     props: { region },
   }));
 }
 
 const { region } = Astro.props;
 const allLocations = await getCollection('locations');
-const regionLocations = allLocations.filter(loc => loc.data.region === region.data.id);
+const regionLocations = allLocations.filter(loc => loc.data.region === region.id);
 
 // Подготовка данных для карты
 const waterCategories = ['Река', 'Озеро', 'Пруд'];
@@ -74,7 +74,7 @@ const regionNames: Record<string, string> = {
   'novosibirsk': 'Новосибирской области'
 };
 
-const regionNameGenitive = regionNames[region.data.id] || region.data.title;
+const regionNameGenitive = regionNames[region.id] || region.data.title;
 ---
 
 <Layout title={`Рыболовные места ${regionNameGenitive} | Campfish`}>

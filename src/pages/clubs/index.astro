@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ClubCard from '../../components/clubs/ClubCard';
+import ClubSidebar from '../../components/clubs/ClubSidebar.astro';
+import { getCollection } from 'astro:content';
+
+const allClubs = await getCollection('clubs');
+const allRegions = await getCollection('regions');
+
+// В реальном приложении здесь была бы фильтрация на стороне клиента или через URL параметры
+const featuredClubs = allClubs.slice(0, 6);
+---
+
+<Layout title="Рыболовные клубы - Campfish">
+  <main class="bg-slate-50 min-h-screen pt-32 pb-20">
+    <div class="container mx-auto px-4">
+      <div class="mb-12">
+        <h1 class="text-4xl md:text-5xl font-bold text-slate-900 mb-4">Рыболовные клубы</h1>
+        <p class="text-xl text-slate-500 max-w-2xl">
+          Вступайте в закрытые сообщества, получайте секретные отчеты и находите компанию для рыбалки в своем регионе.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div class="lg:col-span-1">
+          <ClubSidebar regions={allRegions} />
+        </div>
+
+        <div class="lg:col-span-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {featuredClubs.map((club) => (
+              <ClubCard client:load club={club} />
+            ))}
+          </div>
+
+          {featuredClubs.length === 0 && (
+            <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-200">
+              <div class="text-slate-400 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <h3 class="text-xl font-bold text-slate-900 mb-2">Клубы не найдены</h3>
+              <p class="text-slate-500">Попробуйте изменить параметры фильтрации.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </main>
+</Layout>

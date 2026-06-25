@@ -24,7 +24,7 @@ const Modal: React.FC<ModalProps> = ({
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] animate-in fade-in duration-300" />
-        <Dialog.Content className="fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-[2rem] p-8 md:p-12 shadow-2xl z-[101] animate-in zoom-in-95 duration-300 focus:outline-none">
+        <Dialog.Content className="fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-8 md:p-12 shadow-2xl z-[101] animate-in zoom-in-95 duration-300 focus:outline-none">
           <div className="flex justify-between items-start mb-8">
             <div>
               <Dialog.Title className="text-3xl font-bold text-slate-900 mb-2">

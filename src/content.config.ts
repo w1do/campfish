@@ -78,11 +78,49 @@ const market = defineCollection({
 const regions = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/regions' }),
   schema: z.object({
-    id: z.string(),
     title: z.string(),
+    description: z.string(),
+    coordinates: z.object({
+      lat: z.number(),
+      lng: z.number(),
+    }),
     pointsCount: z.number(),
     mainFish: z.array(z.string()),
     image: z.string(),
+    seo: z
+      .object({
+        title: z.string().optional(),
+        description: z.string().optional(),
+      })
+      .optional(),
+  }),
+});
+
+const clubs = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/clubs' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    shortDescription: z.string(),
+    image: z.string(),
+    region: z.string(),
+    price: z.number().default(1800),
+    membersCount: z.number().default(0),
+    postsCount: z.number().default(0),
+    topics: z.array(z.string()).default([]),
+  }),
+});
+
+const clubPosts = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/club-posts' }),
+  schema: z.object({
+    title: z.string(),
+    clubId: z.string(),
+    author: z.string(),
+    date: z.coerce.date(),
+    image: z.string().optional(),
+    content: z.string().optional(),
+    isPrivate: z.boolean().default(true),
   }),
 });
 
@@ -93,4 +131,6 @@ export const collections = {
   faq: faq,
   market: market,
   regions: regions,
+  clubs: clubs,
+  'club-posts': clubPosts,
 };

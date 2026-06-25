@@ -36,7 +36,7 @@ const mapLocations = allLocations
 console.log('Map Locations found:', mapLocations.length);
 
 const regions = await getCollection('regions');
-const regionMap = Object.fromEntries(regions.map(r => [r.data.id, r.data.title]));
+const regionMap = Object.fromEntries(regions.map(r => [r.id, r.data.title]));
 
 ---
 
